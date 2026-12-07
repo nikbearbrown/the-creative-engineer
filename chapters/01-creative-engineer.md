@@ -1,27 +1,58 @@
 # Chapter 1 — The Creative Engineer: Designing and Conducting AI
-*Why the person who chooses the problem and accepts the result is not the same as the system that does the work.*
+*How AI lets specialists take a first pass at adjacent work, and what they still have to verify.*
 
-Here is the mistake almost everyone makes on the first day.
+## From “Can you make this?” to “Here’s something you can try”
 
-Someone opens a new conversation with an AI system and types: "Build me an educational assistant." The system produces something — a React component, a Python script, a schema, a mockup description. It arrives quickly and looks complete. The person reads it, nods, and begins building on top of it.
+A back-end engineer has built a lookup service for an instructor-approved course catalog. It returns a source when it finds a match, an empty response when nothing qualifies, and an error when the catalog is unavailable. The engineer knows exactly what those responses mean. But a student can’t try the service by looking at a JSON response, and a designer working from a ticket may not discover that “no match” and “couldn’t search” need different screens.
 
-What just happened? Not "build me an educational tool for students working on one course task, where the tool finds eligible resources from an instructor-approved catalog, explains why a resource was recommended, and stops rather than invents when the catalog can't support the request." Something closer to "produce output that resembles what an educational assistant might look like."
+With an AI coding assistant, the engineer can put up a simple interface: a question field, a result with a source link, and two distinct failure states. In the no-match state, the student can revise the question or browse the catalog. In the unavailable state, the student sees a retry option and no claim that the catalog is empty. Now the designer can try the interaction, watch a student use it, and decide whether the wording, layout, or whole flow needs to change. The designer gets a working draft instead of a ticket. The engineer doesn’t need to become a UX specialist to make that possible.
 
-The difference between those two requests is not stylistic. It is the difference between a designed system and a generated artifact. The first has an audience, a purpose, a stop condition, and a human who has made decisions about what counts as eligible and what counts as sufficient. The second has none of those things. It has fluency.
+It works in the other direction, too. A visual designer making an infographic about course-resource use can work with a CSV instead of waiting for an analyst to send a summary. The designer can ask an AI assistant to write a short script, check its calculations, and try a more informative comparison before deciding what to draw. The designer still has to understand what the numbers mean. For a public claim with an ambiguous denominator or a shaky comparison, an analyst’s review may be the most important handoff in the project.
 
-Fluency is not design. This chapter is about learning to tell them apart — and about what it means to be the person responsible for the distinction.
+This is the argument of the book: **AI can make work less siloed by letting a specialist carry a task farther into the next discipline.** We’ll call that *handoff collapse*. Sometimes a routine handoff goes away, as when a designer calculates a straightforward rate. Sometimes the handoff moves later, as when a back-end engineer gives a UX designer a working prototype to critique. What changes is who can make the first useful version, what travels across the boundary, and what the next specialist can spend time on. An engineer can still specialize in back-end systems. A designer can still specialize in design.
+
+## Two drafts worth handing off
+
+Both examples below are teaching cases. The interface is a proposed prototype and the numbers are invented; neither is a report of a deployment or a study.
+
+### From a lookup service to a working interface
+
+- **Start with what you know.** The back-end engineer defines the response contract. A successful lookup returns an approved resource and the evidence behind the match; a no-match response is different from a failed request.
+- **Delegate one small build.** Give the coding assistant the response contract and three synthetic responses: match, no match, and unavailable. Ask for a local screen that consumes those responses. Exclude login, collection of student data, and deployment. No new credentials are needed.
+- **Check the boundary you crossed.** Force each of the three responses. On a match, open the source and check that it supports the reason shown. On a no-match, try the browse link. On an error, check that the screen offers a retry rather than telling the student no resources exist. Then ask a classmate who hasn’t seen the brief what they would do in each state. The response fixtures check what the software does; the classmate helps reveal what a person understands.
+- **Hand over something inspectable.** Give the UX designer the runnable draft, the three fixtures, and the notes from the walkthrough. Flag what you haven’t checked, such as mobile layout or assistive-technology behavior. The designer can reuse, revise, or discard the interface without losing the behavior it was meant to expose.
+
+### From an event export to an infographic
+
+- **Start with the reader’s question.** A designer needs to show which of two workshops had a higher rate of attendees opening a course resource within seven days. The export has one roster row per attendee and separate link-open events, so one person may appear in the event log several times.
+- **Delegate one small analysis.** Ask the assistant for a script that counts unique attendees with a recorded open within seven days, divided by unique attendees in that workshop. Use a de-identified or synthetic export, and report rows that cannot be matched instead of silently dropping them. Ask for a plain table before drawing anything.
+- **Check a result by hand.** In a synthetic export, Workshop A has 18 open events from 12 of 20 attendees; Workshop B has 24 events from 18 of 40. The rates are **60% (12/20)** and **45% (18/40)**. More events do not imply a higher share of attendees. Add a duplicate open for a person already counted: the event count should rise, but the attendee rate should stay the same. Label the time window and show both denominators on the graphic.
+- **Know where to stop.** This graphic describes recorded opens in two groups. It does not show that anyone learned more or that one workshop caused the difference. Hand an analyst the script, source definitions, excluded-row counts, and draft graphic if tracking is incomplete, the groups are not comparable, or someone wants to make a causal claim.
+
+| Specialty | Old handoff | AI-assisted first draft | What still needs judgment |
+| --- | --- | --- | --- |
+| Back-end engineering | API contract and a ticket for a designer | Runnable screen with real response states or documented fixtures | Does the workflow make sense to users, including when it fails? |
+| Visual design | Request for an analyst to send numbers | Reproducible summary table and a graphic tied to it | Do the counts answer the question, and what can the comparison support? |
+
+## What we know, and what we’d have to measure
+
+In [a randomized field experiment at Procter & Gamble](https://doi.org/10.1287/orsc.2025.20702), R&D and commercial professionals working without generative AI tended to propose solutions that reflected their own functions. With AI, their proposals drew more evenly on technical and commercial considerations. That is evidence that assistance can bridge a functional boundary on a defined task. It doesn’t tell us whether a particular team now makes fewer handoffs, how much specialist review a draft requires, or what happened to anyone’s job.
+
+If you want to know whether a handoff improved, compare the same kind of work before and after: who made the first usable draft, how long it took to get to review, what the reviewer had to correct, and what finally met the quality bar. A quick draft that takes longer to fix than to make from scratch has moved work around without necessarily saving it. And making something that would otherwise never have been attempted is a different gain: it’s new production, not an avoided handoff.
+
+The Creative Engineer’s job is to choose how far to go, make the result checkable, and bring in the right judgment when the work goes beyond what they can verify.
 
 ---
 
 ## What Conducting Actually Means
 
-A conductor does not play the instruments. The conductor decides what piece is being performed, sets the tempo and dynamics, shapes how sections relate to each other, and makes the real-time decisions about what is working and what isn't. The musicians execute with technical skill the conductor doesn't need to have. But the conductor is accountable for the performance.
+A conductor decides what to perform, shapes how the sections work together, and listens for what needs to change. In this book, conducting also means playing some of the parts yourself. The back-end engineer owns the service contract and might draft the screen; the designer owns the visual story and might write or review the analysis. Neither should delegate a check they can’t interpret.
 
 That analogy is not exact — it never is — but it captures something important about the relationship between a Creative Engineer and the systems they use. Claude can implement a substantial part of the work in this course. It can write code, generate layout proposals, critique a design against stated criteria, draft explanations from evidence you supply, and find structural problems you missed. What it cannot do is decide which problem deserves attention, choose what counts as a good outcome for a specific audience, or accept responsibility for the result.
 
 Conducting means five things in practice. Setting objectives: knowing what the system should accomplish before asking it to accomplish anything. Supplying context: giving the system the specific information it needs — the audience, the eligible sources, the stop conditions — rather than relying on it to infer from a vague prompt. Bounding actions: specifying what the system is and is not permitted to do, and understanding which of those bounds are enforced by the environment and which are merely requests. Reviewing changes: inspecting what the system actually produced against what you actually intended. And deciding what evidence is sufficient: determining, before the close, whether the output meets the standard you set.
 
-The last one is the hardest, and it's the one most practitioners skip. Deciding that evidence is sufficient is not the same as deciding that the output looks good. It requires having defined, in advance, what sufficient looks like.
+Decide what would count as sufficient before seeing the output. For a screen, that might mean fixtures for three states and one walkthrough by a person who didn’t build it. For a chart, it might mean a hand calculation and a deliberately duplicated event. A polished screen or chart cannot substitute for either check.
 
 <!-- → [DIAGRAM: Conductor-and-orchestra structure. Left: "Creative Engineer" — makes decisions about objective, context, bounds, evidence standard. Center: "Bounded task" — specific objective, permitted tools, excluded actions, stopping conditions. Right: "Claude" — implements within bounds, reports on what was done, flags when stopping conditions are reached. Arrow from right back to left labeled "Evidence for review." Caption: The Creative Engineer sets the terms. Claude works within them. The review loop is what makes the work accountable.] -->
 
@@ -217,12 +248,13 @@ The four verbs are presented here as distinct because their characteristic failu
 13. Set the write tools to Blocked, then confirm on a duplicate file that a write request is stopped by the host, not by Claude's discretion.
 14. Run `whoami` and one read call. Record whether the reported seat type and the observed rate behavior agree.
 15. Check one text string in Claude's report against the frame at the character level, including whitespace and capitalization.
+16. Pick one small task you would normally hand off. Write what you would have sent before, what first draft you could now produce, one result you can check independently, and the decision you would still bring to a specialist. Compare the two handoffs: would the draft reduce review work or just shift it?
 
 ---
 
 ## Submission Checkpoint
 
-The submission for this chapter is not an implementation. It is a set of working artifacts that will feed later submissions.
+Submit a set of working artifacts that will feed later submissions. You don’t need to implement the project for this chapter. In the experience critique, include the short handoff comparison from Practice 16; a sketch or a small sample table is enough to make the proposed draft concrete.
 
 The experience critique names an audience, one critical journey in the sentence structure from this chapter, a meaningful outcome, a baseline, and at least one unresolved assumption — an assumption you are making about the audience or the problem that you haven't yet confirmed with someone who actually experiences it.
 
