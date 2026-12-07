@@ -64,32 +64,15 @@ Each chapter opens with a concrete design decision and learning outcomes, develo
 
 **Evidence or milestone:** **A1: Opportunity and experience brief**
 
-### Chapter 3 — Identity and information architecture with AI
+### Chapter 3: Defensible Decisions
 
-**Planned file:** `chapters/03-identity-information-architecture.md`
+**Chapter file:** `chapters/03-identity-information-architecture.md`
 
-**Supplied scope:** Personal branding and portfolios as experience systems; design audience, voice, evidence, navigation, and journeys; conduct Claude's critique of competing architectures and justify the chosen structure
+**Capability and outcome:** Generate comparable alternatives with AI, then make and defend a human decision. Distinguish personal taste, requirements, design hypotheses, and findings. Take responsibility for what the implementation does.
 
-**Capability and outcome:** Compare two information architectures and justify a journey that makes identity, purpose, and evidence legible.
+**Worked example:** Compare search-first and assignment-first resource navigation using the same catalog. Show how different audience needs support different choices. Use WCAG contrast to distinguish what a standard requires from what the author prefers.
 
-[INFERRED FROM: Week 3 activities and milestone; proposed blocks, example, and exercises]
-
-**Content blocks:**
-
-- Audience and professional identity
-- Evidence voice and content hierarchy
-- Competing information architectures
-- FigJam journeys and design rationale
-
-**Worked example:** Follow a student-designed educational resource assistant through audience and professional identity and figjam journeys and design rationale. Show the student's decision, Claude's proposed contribution, a rejected alternative, and the evidence required to accept a revision. Label the example as illustrative; do not invent completed user studies or tool executions.
-
-**Assessable exercises:**
-
-1. Analyze: identify an unsupported assumption in the example and specify evidence that could challenge it.
-2. Apply/Create: produce this chapter's milestone for the reader's own product, AI tool, portfolio, or other experience; record one bounded instruction to Claude and one human decision.
-3. Evaluate: review a peer's artifact against the chapter outcome, identify a consequential weakness, and propose a test or revision that would address it.
-
-**Evidence or milestone:** FigJam journey map and two competing information architectures
+**Evidence or milestone:** Two comparable design versions, a decision record, and evidence for the choice. Students defend their rationale and explain what AI produced, what they verified, and what would reopen the decision.
 
 ### Chapter 4 — Interaction design and conducting AI critique
 

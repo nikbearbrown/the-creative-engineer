@@ -16,7 +16,7 @@ The [Figma for Educational AI playlist](https://www.youtube.com/playlist?list=PL
 |---|---|---|
 | 1 | [The Creative Engineer: designing and conducting AI](01-creative-engineer.md) | C01, H02, W01–W04 |
 | 2 | [Problem design and conducting AI inquiry](02-problem-design.md) | C01, B01, H02 |
-| 3 | [Identity and information architecture with AI](03-identity-information-architecture.md) | B01, B02, B04 |
+| 3 | [Defensible Decisions](../chapters/03-identity-information-architecture.md); [original information-architecture research](03-identity-information-architecture.md) | B01, B02, B04; WCAG references in the chapter |
 | 4 | [Interaction design and conducting AI critique](04-interaction-design.md) | B03, H01, W09 |
 | 5 | [Design systems as instructions for agents](05-design-systems.md) | F01, F04, B03, W05 |
 | 6 | [Conducting AI through design context](06-design-context.md) | F01, F04, P02, W03–W07 |

@@ -28,9 +28,9 @@ Personal branding and professional portfolios are explicit applications. Designi
 2. **Problem design and conducting AI inquiry**
    - Planned manuscript: `chapters/02-problem-design.md`
    - Evidence or milestone: **A1: Opportunity and experience brief**
-3. **Identity and information architecture with AI**
+3. **Defensible Decisions**
    - Planned manuscript: `chapters/03-identity-information-architecture.md`
-   - Evidence or milestone: FigJam journey map and two competing information architectures
+   - Evidence or milestone: Two comparable design versions, a decision record, and evidence for the choice
 4. **Interaction design and conducting AI critique**
    - Planned manuscript: `chapters/04-interaction-design.md`
    - Evidence or milestone: **A2: Experience concepts and design rationale**

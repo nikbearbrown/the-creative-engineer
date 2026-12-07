@@ -2,13 +2,13 @@
 
 *Fourteen rough-draft chapters — Nik Bear Brown — Digital Experience Engineering.*
 
-These are complete first-pass chapter drafts, not final publication copy. Each includes teaching text, a worked example, a Claude conducting prompt, failure checks, twelve practice tasks, sources, and the course milestone. Figures are marked for a later pass. The illustrative resource assistant is not a tested software deliverable.
+These are chapter drafts, not final publication copy. They include worked examples, practice, and course milestones. Figures are marked for a later pass. The illustrative resource assistant is not a tested software deliverable.
 
 ## Chapters
 
 1. [The Creative Engineer: designing and conducting AI](01-creative-engineer.md)
 2. [Problem design and conducting AI inquiry](02-problem-design.md)
-3. [Identity and information architecture with AI](03-identity-information-architecture.md)
+3. [Defensible Decisions](03-identity-information-architecture.md)
 4. [Interaction design and conducting AI critique](04-interaction-design.md)
 5. [Design systems as instructions for agents](05-design-systems.md)
 6. [Conducting AI through design context](06-design-context.md)
