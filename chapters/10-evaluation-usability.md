@@ -1,17 +1,17 @@
 # Chapter 10 — Conducting AI Evaluation and Human Usability Inquiry
 *Match each claim to a check capable of challenging it — then check whether the checker works.*
 
-Here is a test that passes and tells you nothing.
+## What Is a Test?
 
-An automated check confirms that the source identifier field is populated. The source identifier exists. The field is not empty. The check passes.
+**If a check cannot fail for the claim you attach to it, it is not a test of that claim.**
 
-The source is about a completely different topic.
+The resource assistant recommends a sorting cheat sheet to a student who needs practice tracing recursive calls. The source ID is populated. The catalog entry exists. The quote about merge sort is real. But the sheet is not tagged for recursion tracing. A green check next to the citation can hide that distinction.
 
-This is not a contrived failure. It's the normal failure mode of a test that measures the wrong property. The check was designed to verify that a citation exists, and it verified that a citation exists. Whether the citation supports the claim the interface makes about it is a different question, and that question requires a different kind of evidence — someone needs to read the source and check whether it says what the interface says it says.
+Write down four things before running a test: the **bounded claim**, the **procedure and evidence**, the **pass criterion**, and a **plausible result that would count against the claim**. Then try a known-good case and a deliberately wrong case. Confirm the bad case fails for the intended reason, not because the setup broke.
 
-Evaluation fails the same way interfaces fail: by appearing to verify something it isn't actually checking. A test can pass while inspecting the wrong property. A person can complete a task while misunderstanding what the system was doing. A model can produce a plausible critique without observing either event. The discipline of evaluation is matching each claim to the kind of evidence that can actually challenge it — and then verifying that the evidence collection method works.
+This is the practical lesson we borrow from [Karl Popper's account of falsifiability](https://tildesites.bowdoin.edu/~j.knockel/falsification/). Popper was talking about scientific theories and what observations could count against them. Here we are testing a claim about a particular system under stated conditions. A pass is evidence within that scope, not proof that the system always works.
 
----
+**Try it:** The [weak-checker exercise](examples/chapter-10/README.md) gives you a real entry in a synthetic catalog, an exact quote, and the wrong skill. A field-presence check passes it. A check against the catalog rejects it for the wrong skill, not for a broken link or a misquote. Even that stronger check only establishes what the tags say. It does not establish that the resource helps the student. See [Chapter 9](09-trust-human-intervention.md) for the difference between locating a source and judging what it supports.
 
 ## Design the Evaluation Before Requesting Tests
 
@@ -23,7 +23,7 @@ For each claim the system makes or behavior it's supposed to produce, ask: what 
 
 Some claims can be verified by checking system state. "Did cancellation prevent the action from executing?" is answered by comparing the mock outbox state before and after — but with an important nuance: an unchanged outbox after a failed send is not the same as an unchanged outbox after a successful cancellation. To distinguish them, you need to confirm that the action successfully reaches the outbox when cancellation is absent, and that the same action does not reach it when cancellation takes effect before execution. Starting state and event order both belong in the record.
 
-Some claims require judgment about content. "Does the source support the claim the interface makes about it?" requires someone to read the source and read the claim and evaluate whether one actually supports the other. A field check, a model-generated assessment, and a citation existence check are three different things that all look similar in a test report. Only the second one — actual content judgment — answers the question.
+Some claims require judgment about content. "Does the source support the claim the interface makes about it?" requires someone to read the source and read the claim and evaluate whether one actually supports the other. A field check verifies structure. A source lookup verifies existence. A model can compare a passage and a claim as a provisional assessment; consequential or disputed judgments need a qualified reviewer to inspect both.
 
 Some claims require observing people. "Can participants explain what will happen before approving an action?" requires asking actual participants, not generating simulated responses, and recording what they actually say rather than what you expected them to say.
 
@@ -31,11 +31,23 @@ Some claims require observing people. "Can participants explain what will happen
 
 ---
 
+### Match the check to the claim
+
+| Claim | Suitable check | Who does what |
+|---|---|---|
+| The Python script writes the expected output | Run it with a known fixture and compare the actual output, not just exit code zero | AI can draft and run the assertion. Derive the expected answer independently of the program. |
+| Cancel prevents a send | First show a valid, uncanceled action reaches a mock outbox. Then cancel before dispatch and verify it does not. | Automate both paths and inspect the outbox. A clickable button or an unchanged outbox alone is insufficient. |
+| A source supports a claim | Compare the exact passage with the claim, including any conditions and exceptions | Code checks source and quote; a model can flag mismatches; a qualified person owns consequential judgments. |
+| A first-time user understands approval | Before they click, ask them what the action will do. A correct click can still accompany a wrong prediction. | Observe real participants; record assistance and what they said. A generated persona is not a participant. |
+| One version feels less intimidating | Ask intended users to compare versions and explain why. Record disagreement; do not call it an improvement if the same problem persists. | Qualitative and subjective evidence can challenge the claim. Attribute it rather than generalizing it to everyone. |
+
+Unit, integration, and end-to-end checks cover different scopes. Negative cases, boundary cases, and regression checks serve different purposes. Pick the smallest check that can actually disagree with the claim. A human owns the sign-off, including the decision that a result is too uncertain to accept.
+
 ## Building the Evaluation Board
 
 The evaluation board is a table whose rows are situations and whose columns are the expected status, the source or reason for that expectation, the allowed action, and the forbidden behavior.
 
-Before asking Claude to generate tests from the board, read it back through MCP — the same two-stage read-back from Chapter 5. Confirm that the retrieved rows match the intended board. Missing tests could reflect missing context in what Claude received rather than poor test generation. Coverage runs in both directions: every consequential requirement should have a suitable check, and every proposed test should trace back to a specific requirement.
+Use the [test card](examples/chapter-10/test-card.md) to record the criterion, known-bad case, actual result, and limits. Before asking Claude to generate tests from the board, read it back through MCP — the same two-stage read-back from Chapter 5. Confirm that the retrieved rows match the intended board. Missing tests could reflect missing context in what Claude received rather than poor test generation. Coverage runs in both directions: every consequential requirement should have a suitable check, and every proposed test should trace back to a specific requirement.
 
 The coverage question is not "does every row have a test?" Some requirements span multiple rows. Some rows provide context that informs other tests. The question is whether every consequential failure mode — every case where the system could do something harmful or misleading — has a check capable of detecting it.
 
@@ -67,7 +79,7 @@ For a checker that returns accept or reject, the calibration matrix has four cel
 
 The source-exists check that passes on an irrelevant source is a false acceptance. A paraphrase check that rejects a valid response phrased differently from the expected wording is a false rejection. Both are calibration failures. The difference between them is which direction the error runs.
 
-For Claude-based grading, document the rubric, the supplied evidence, the model version, and the prompt. Research on LLM judges has identified position bias (the judge favors responses presented first), verbosity bias (the judge favors longer responses), and self-enhancement bias (a model tends to favor its own outputs). Run the critique twice in opposite presentation orders for any comparison. A preference that flips with the order is an artifact of the judge, not a finding about the outputs.
+For Claude-based grading, document the rubric, the supplied evidence, the model version, and the prompt. Research on LLM judges has identified position bias (the judge favors responses presented first), verbosity bias (the judge favors longer responses), and self-enhancement bias (a model tends to favor its own outputs). Run the critique twice in opposite presentation orders for any comparison. A preference that flips with order is unstable evidence; do not report a winner from it.
 
 Keep some challenge cases out of evaluator development, then check them after revisions. Passing the examples used to fix a checker is weak evidence. Handling additional cases is stronger.
 
