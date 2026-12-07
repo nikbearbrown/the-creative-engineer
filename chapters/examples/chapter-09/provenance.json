@@ -1,0 +1,123 @@
+{
+  "schema_version": "1.0",
+  "fixture": true,
+  "record_version": "v1",
+  "sources": [
+    {
+      "id": "S1",
+      "kind": "catalog_record",
+      "attribution": "Course catalog (synthetic)",
+      "locator": "sources.md#s1-approved-catalog",
+      "version": "catalog-r4"
+    },
+    {
+      "id": "S2",
+      "kind": "document",
+      "attribution": "Course reading (synthetic)",
+      "locator": "sources.md#s2-reading-section-2",
+      "version": "reading-r2"
+    },
+    {
+      "id": "S3",
+      "kind": "expert_opinion",
+      "attribution": "Course instructor (fictional)",
+      "locator": "sources.md#s3-instructor-judgment",
+      "version": "note-r1"
+    },
+    {
+      "id": "S4",
+      "kind": "author_opinion",
+      "attribution": "Prototype author (fictional)",
+      "locator": "sources.md#s4-author-preference",
+      "version": "note-r1"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "kind": "fact",
+      "text": "Recursion Practice is listed as approved for Problem Set 3.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "relationship": "supports",
+          "basis": "The catalog records approval and assignment scope."
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "kind": "fact",
+      "text": "Section 2 teaches how to analyze recursion running time.",
+      "evidence": [
+        {
+          "source_id": "S2",
+          "relationship": "contradicts",
+          "basis": "Section 2 explicitly excludes running-time analysis."
+        }
+      ]
+    },
+    {
+      "id": "C3",
+      "kind": "expert_judgment",
+      "text": "The course instructor recommends tracing the first example by hand.",
+      "evidence": [
+        {
+          "source_id": "S3",
+          "relationship": "attribution_only",
+          "basis": "The note records the instructor's recommendation and why; it does not establish a learning effect."
+        }
+      ]
+    },
+    {
+      "id": "C4",
+      "kind": "personal_preference",
+      "text": "The prototype author prefers showing source details on demand.",
+      "evidence": [
+        {
+          "source_id": "S4",
+          "relationship": "attribution_only",
+          "basis": "The note gives a personal design rationale; no learner preference was measured."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "check_id": "CK-01",
+      "claim_id": "C1",
+      "source_id": "S1",
+      "method": "Compare the catalog entry with the claim.",
+      "access": "opens",
+      "support": "supports",
+      "status": "illustrative_expected"
+    },
+    {
+      "check_id": "CK-02",
+      "claim_id": "C2",
+      "source_id": "S2",
+      "method": "Compare the section scope with the exact claim.",
+      "access": "opens",
+      "support": "contradicts",
+      "status": "illustrative_expected"
+    },
+    {
+      "check_id": "CK-03",
+      "claim_id": "C3",
+      "source_id": "S3",
+      "method": "Check speaker, recommendation and stated rationale against the note.",
+      "access": "opens",
+      "support": "attribution_only",
+      "status": "illustrative_expected"
+    },
+    {
+      "check_id": "CK-04",
+      "claim_id": "C4",
+      "source_id": "S4",
+      "method": "Check the author and stated design rationale against the note.",
+      "access": "opens",
+      "support": "attribution_only",
+      "status": "illustrative_expected"
+    }
+  ]
+}

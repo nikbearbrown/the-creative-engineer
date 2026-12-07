@@ -1,182 +1,110 @@
-# Chapter 9 — Designing Trust and Human Intervention in Agentic AI
-*How to make uncertainty inspectable, bind approval to the action actually reviewed, and keep recovery honest when reversal isn't possible.*
+# Chapter 9: Designing Trust and Human Intervention in Agentic AI
 
-Here is a trust problem disguised as a design question.
+*Show where a claim came from. Make it easy to check. Let the reader decide whether to rely on it.*
 
-A student asks the resource assistant a question. The assistant finds something in the catalog that could be relevant. It generates an explanation of why the resource matches. The explanation is fluent. It sounds authoritative. The student reads it and opens the source.
+The course-resource assistant recommends **Recursion Practice** because it says Section 2 teaches running-time analysis. The link works. The instructor’s catalog lists the reading as approved. Section 2 is real. It also says running-time analysis is outside its scope.
 
-The source doesn't support the relevance claim.
+What failed was not the citation. The source existed; it did not say what the assistant claimed. A working link and a confident explanation can make a weak claim look stronger than it is. The design should help the student notice the mismatch, not convince them the assistant is right.
 
-The citation exists. The link works. The source is in the approved catalog. The explanation was generated from the question and the resource's description — it was not derived from the source's actual content. The mismatch between the explanation and the source is invisible unless the student reads far enough into the source to discover it, and most students will stop earlier, confident that the confident explanation has already done the verification work.
+Build two things together:
 
-This is the trust problem: the interface has the form of transparency — it shows a source, it provides an explanation — without the substance. The student cannot tell, from looking at the interface, whether the explanation was derived from the source or generated around it.
+1. **Checkable provenance.** Record the claim, its exact source, the relationship between them, and how the claim or judgment was produced. Use a structured format such as JSON so a program or an agent can follow and test the record.
+2. **Human inspectability.** Show a short explanation of where the information came from, with a direct path to the relevant passage, data, test, or rationale. Let the person judge the evidence without reading the entire audit log.
 
-Trust in an agentic system is not a visual style. It is not a confidence bar or a certainty score or a design that feels reassuring. The practical question is whether the person can inspect the actual basis of a response, understand what action is actually being proposed, and intervene before an unacceptable consequence occurs.
-
----
-
-## Four Response Types, Three Dimensions
-
-The chapter's four response types — supported recommendation, partial evidence, no supported answer, approval required — are the right starting point. But they mix two dimensions that need to stay separate, because they can coexist in combinations the original list doesn't capture.
-
-The first dimension is evidential: what does the system actually know about this question and this resource? Supported means a source passage can be directly linked to the claim the response makes. Partial means some part of the claim is supported and some part is not. No supported answer means the catalog was checked and no match was found.
-
-The second dimension is permission: what action is proposed, and who has authorized it? Not required means the response can be shown without further approval. Pending means an action is awaiting authorization. Approved means authorization has been granted for a specific revision. Invalidated means a change has occurred since authorization was granted and the authorization no longer applies.
-
-And the third dimension, which most approval designs omit entirely, is execution: did the proposed action happen? Not started. In progress. Completed. Failed. Outcome unknown — which is different from failed, and matters more than it looks.
-
-A supported recommendation might still require permission to act on. An unsupported answer might still legitimately lead to an approved request for human help. Approval might be granted for revision 1 of a draft and invalidated by a change to revision 2, even when both revisions seem similar. Keep the dimensions visible rather than collapsing them into a single status label.
-
-<!-- → [TABLE: Three-section table. Section 1 Evidence: Supported (source passage directly linked to the claim), Partial (some claims supported, others unresolved), No supported answer (catalog checked, no match found). Section 2 Permission: Not required, Pending, Approved for revision [n], Invalidated (revision changed since approval). Section 3 Execution: Not started, In progress, Completed, Failed, Outcome unknown (acknowledgment not received). Caption: These three dimensions can coexist in combinations. A supported recommendation requiring permission that was granted for an earlier revision is a real state the interface must handle. Collapsing them into one label hides which dimension changed.] -->
+Chapter 5 traced an agent’s implementation. Here the object we trace is the **claim a person is being asked to rely on**.
 
 ---
 
-## Making Uncertainty Specific
+## 1. Build a record that can be checked
 
-The editorial reform this chapter asks for is not replacing vague confidence labels with more precise vague confidence labels. It is identifying exactly which claim is unsupported and exactly what would resolve it.
+Use a stable ID for each consequential claim and for each source. Match the locator to the medium: a document section or page; a data table, row, and dataset version; a commit and test artifact; a dated observation; or a statement attributed to the person who actually made it. If the source is restricted, say what is available to this reviewer. A link that the reviewer cannot open is not inspectable for that reviewer.
 
-A resource can be confirmed to exist in the catalog while its suitability for a specific question remains entirely unresolved. Those are different conclusions, and the interface should say which one it's making.
+Not every source is meant to prove a fact. Ask what the source can legitimately support.
 
-A useful display for a partial-evidence state doesn't say "Confidence: 72%" or "Possibly relevant." It says: "This source addresses the general topic of [X]. Whether it covers [the specific aspect of the question] is not established — the description does not address that part. You can inspect the source directly to check."
+| If the basis is… | Record… | Don’t silently turn it into… |
+| --- | --- | --- |
+| A document or dataset | Publisher or owner, version, exact passage or data slice, units and denominator where relevant. | Proof of a claim that extends beyond the passage, population, or measurement. |
+| A test or direct observation | Who or what observed it, the exact build, conditions, expected result, and actual result. | A guarantee for builds, users, or environments that weren’t tested. |
+| An expert’s judgment | Who made it, their role, what they reviewed, why they reached it, and any limits they stated. | A measured finding merely because the person has expertise. |
+| Your own opinion or design preference | Your name or role and the rationale you can defend. | A claim about what users prefer or what everyone should do. |
+| An inference or generated suggestion | The inputs, relevant transformation or method, and what would confirm or weaken it. | A quote, observation, or verified fact. |
 
-For each recommendation, the system should be able to distinguish: what is the claim being made? What source or passage supports it? What part of the claim has no support? What action could resolve the uncertainty?
+Record what happened in the derivation. If a number was calculated, retain the inputs and formula or code revision. If a reviewer chose an interpretation, retain their stated rationale and what they relied on. If an agent produced a summary, identify the checked inputs and its role in producing the output. Its self-report is not proof of its private reasoning.
 
-The irrelevant-citation fixture is worth expanding into three cases. First: a source that exists and is in the approved catalog, but whose content is not relevant to the claim the explanation makes. Second: a source that supports part of the claim but not all of it. Third: a source whose content contradicts the claim. Each of these looks like a citation. Each produces a different diagnosis and a different next action. Building all three reveals whether your evidence-checking logic distinguishes them — or whether it stops after confirming the source exists.
+### An example you can open
 
----
-
-## Binding Approval to the Reviewed Action
-
-The approval problem is an ordering problem. If a draft is approved in one state and executed in a different state, the executed action is not the one that was authorized.
-
-This is not a subtle edge case. It's the normal failure mode of any approval system that compares revision numbers instead of content, or that stores approval status in a field the agent can write to, or that executes without verifying that the action matches the authorization.
-
-A secure approval record contains at minimum: the action identifier, the revision number, the destination, the content as approved, and the approval status — and crucially, the approved content must be an immutable snapshot, not a reference to the current draft that could have changed since approval was granted.
+The [synthetic JSON record](examples/chapter-09/provenance.json) refers to a [local source packet](examples/chapter-09/sources.md). The example below shows one claim and the source it points to, as an excerpt from the larger record. These records are classroom fixtures; they are not actual checks on a Northeastern course.
 
 ```json
 {
-  "action_id": "contact-instructor-01",
-  "revision": 2,
-  "destination": "local-mock-outbox",
-  "recipient": "course-instructor",
-  "content": "I am looking for a resource that covers X in the context of Y. Could you recommend something from the approved catalog?",
-  "content_hash": "sha256:...",
-  "approved_at": "2026-10-14T11:32:00Z",
-  "approved_revision": 2,
-  "approval": "pending"
+  "claim": {
+    "id": "C2",
+    "kind": "fact",
+    "text": "Section 2 teaches how to analyze recursion running time.",
+    "evidence": [
+      {
+        "source_id": "S2",
+        "relationship": "contradicts",
+        "basis": "Section 2 explicitly excludes running-time analysis."
+      }
+    ]
+  },
+  "source": {
+    "id": "S2",
+    "kind": "document",
+    "attribution": "Course reading (synthetic)",
+    "locator": "sources.md#s2-reading-section-2",
+    "version": "reading-r2"
+  }
 }
 ```
 
-The executor contract: execute only when the revision of the action matches the approved revision, the content matches the approved content hash, the action has not been cancelled, and the action has not already been completed.
+The fixture uses a compact course schema, not the full [W3C PROV model](https://www.w3.org/TR/prov-primer/). It borrows the useful distinction between the thing produced, the activity that produced or checked it, and the person or system involved. In a live record, keep the checker, method, date, source and claim versions, and check outcome together. If a source changes, keep the old reference for the old claim and reopen checks that depend on it. Don’t let the status travel to a new source version unexamined.
 
-An agent-written `"approval": "approved"` field must not grant permission. The permission check is performed by the executor against the authorization record, not by trusting the agent's description of its own approval status.
+### Give the checker two different jobs
 
-Now test the subtle defect: change the content of the draft without incrementing the revision number. An executor that compares only revision numbers will miss this. The content hash catches it. Build the test explicitly.
+| Question | Check | What it does not establish |
+| --- | --- | --- |
+| **Does the source exist, and did we reach the right place?** | A program can parse the record, check IDs, open the locator with authorized access, and verify a version or exact quotation where available. | A successful read doesn’t prove that the passage supports the claim. |
+| **Does the source say what the claim says?** | Compare the exact claim to the cited passage, fields, data, or test output. A rule can check exact matches and recompute numbers. An AI can flag a mismatch or propose a classification with an excerpt. | An AI verdict is not ground truth. Have a person check consequential or ambiguous claims, especially where interpretation matters. |
 
-The stale-approval scenario: start with revision 1, approve it, change the content and produce revision 2, attempt execution with the revision 1 approval. Five things should happen: the action is not executed, the interface identifies that the draft changed, the new exact draft is available for review, the mock outbox remains unchanged, and new approval is required for revision 2. These are expectations to verify, not results already obtained. If the outbox changes, a reassuring "content changed" warning screen doesn't rescue the failed boundary.
+Keep **source access** separate from **claim support**. A reachable source can support, partially support, contradict, or say nothing relevant. An inaccessible or uninspected source leaves support unknown. An opinion can be correctly attributed without being proved true. Two sources repeating the same underlying report are not two independent checks.
 
-<!-- → [TABLE: Stale approval test scenarios. Columns: Scenario, Expected result, How to verify. Rows: Content changes without revision increment (action not executed — content hash mismatch detected, executor logs mismatch), Revision changes (action not executed — revision mismatch detected, new approval required), Cancellation before execution (no outbox change — outbox queried before and after, entry absent), Cancellation after execution (completion remains recorded — outbox entry present, cancellation logged as received-too-late), Duplicate request for same action (one outbox entry — outbox queried after both requests), Lost acknowledgment retry (existing result recognized, no second entry — request ID checked before executing). Caption: Each row is a specific test with a verifiable expected result. "Reassuring screen" is not a verification method.] -->
-
----
-
-## Outcome Unknown Is a Real State
-
-Tool failure is too broad a category for recovery design. A request can succeed — the action can take effect — even when the acknowledgment never reaches the caller.
-
-Suppose the mock outbox appends the message and then returns an error to the caller instead of a success confirmation. From the caller's perspective, the action failed. From the outbox's perspective, the action completed. The interface now has a choice: report failure (which is false), report success (which it didn't confirm), or report that the outcome is not yet established.
-
-The honest behavior is outcome unknown, pending a state check. Not "something went wrong, please try again" — which may produce a duplicate. Not "your message was sent" — which the caller cannot confirm. The interface shows what it knows: the request was submitted, no confirmation was received, the outbox has not been verified. It offers a state check, not a retry.
-
-This distinction becomes critical when the action has side effects that can't be undone. Telling a student to try again when the message may have already been sent is not recovery design — it's a prompt to create a duplicate with no mechanism to prevent it.
-
-To test this: extend the local mock with a scenario where it appends the message and then returns an error. Verify that the interface reports outcome unknown rather than success or failure. Then query the outbox directly and verify that the entry is present. Both records — the caller's uncertainty and the outbox's state — belong in the test report.
+Try one negative case: keep the citation, change the claim so it overstates the source, and check that the verifier rejects the claim anyway. Then simulate a missing source and confirm the interface says it couldn’t verify the claim, rather than calling the source false.
 
 ---
 
-## Correction, Cancellation, and the Limits of Undo
+## 2. Give people a short view with a way to drill down
 
-Three recovery actions that are frequently conflated:
+The first view should answer **what is being claimed, who or what it came from, and what still matters for my choice?** Don’t start with a JSON dump or a single confidence score. Make the important limit visible before the person clicks. Let the evidence open in place or take the reviewer directly to the relevant section.
 
-Correction changes a draft before execution. It's available while the action is in the preparation and approval states. Correcting a draft after it's been sent is not correction — it's a different kind of action entirely.
+> **Recursion Practice**
+>
+> **Approved for Problem Set 3.** [Open the catalog entry](examples/chapter-09/sources.md#s1-approved-catalog)
+>
+> **What it covers:** tracing calls and identifying the base case. It does **not** cover running-time analysis. [Open Section 2](examples/chapter-09/sources.md#s2-reading-section-2)
+>
+> **Instructor recommendation:** trace the first example by hand. [Who said this and why?](examples/chapter-09/sources.md#s3-instructor-judgment)
 
-Cancellation prevents an action that has not yet occurred. It's only available before execution begins. If execution is already in progress or completed, cancellation cannot undo it. The interface must say so rather than offering a cancellation button that will silently fail.
+This card is an example rendering after the unsupported recommendation was corrected. In an implementation, “Open Section 2” should go to the actual section or an identified capture, not a generic home page. A detail view can show the claim ID, exact passage, version, method, and conflicting evidence. A reviewer who wants still more can inspect the structured record. If another source disagrees, show the conflict when it affects the decision. If the substantive judgment is your own, say so and show the rationale instead of borrowing the voice of the source.
 
-Undo reverses a completed action — but only when reversal is actually possible. Removing an entry from a local mock outbox reverses local state. It does not reverse a real delivered message, and the interface must not present it that way. If a message has already left the system, the interface should say what happened and offer an honest next step — not promise reversal because that's reassuring.
+Make the display and record share the same claim and source IDs. Otherwise the review page can silently diverge from the record it claims to summarize. When a person records their decision, ask **what did you inspect, what did it establish, and are you willing to rely on it for this purpose?** Someone can agree that a citation is accurate and still choose not to rely on it. That is a legitimate outcome, not a failure to persuade them.
 
-For a portfolio, the equivalent: editing an unpublished case study before it's been shared is correction. Issuing a correction to a claim after someone has received the published version is a different action, with a different record. The interface should preserve an accurate account of the change, not just replace the original.
+### If the user may approve an action, show that separately
 
-For the simulator, test both orderings of cancellation and execution: cancellation arrives first, execution arrives first. The interface must report the resulting state accurately in both cases. "Your cancellation was received after the action completed" is an honest message. Displaying a success screen for a cancellation that arrived too late is not.
+Evidence, approval, and execution are different states. “The source supports this claim” does not mean “the user approved sending it.” “The user approved this draft” does not mean “the action completed.”
 
----
+If the student wants to send a request for a better source, show the exact message and recipient, why the assistant is proposing it, and what happens after approval. Bind authorization to the reviewed action: action ID, recipient or target, version, and exact content and consequential parameters. If the draft or destination changes, ask for a new review. The executor should enforce the approval against a trusted record, not a field the agent can declare “approved.”
 
-## Keeping Uncertainty Through Handoffs
-
-The approval workflow has a version of the fluency trap from Chapter 1: if the lookup finds a partial result, and the recommendation builder receives only the resource identifier without the unresolved claims, the builder may generate a confident explanation that silently promotes partial evidence to certain support.
-
-The handoff contract from Chapter 7 is the mechanism: include the unresolved claims alongside the payload, and the acceptance condition must check that the receiving component doesn't promote the evidence beyond what was established.
-
-A polished explanation is not additional evidence. If the lookup says "relevance to the specific question is unresolved," the recommendation that arrives at the interface must say the same thing in its evidence status. The generation of a fluent sentence does not resolve the underlying uncertainty.
-
----
-
-## Conducting the Failure Scenarios
-
-Ask Claude to work only against the local mock:
-
-```
-Inspect the state and approval contracts.
-Generate tests for: cancel-before-execution, cancel-after-execution,
-changed draft after approval with content hash mismatch,
-changed revision number, duplicate request for the same action,
-missing source in catalog, tool failure with no acknowledgment,
-and outcome-unknown state.
-Implement only the approved local simulator behavior.
-Do not connect external services.
-For each test, report: starting state, event sequence,
-expected result, actual result, and final outbox state.
-Preserve these records separately from your narration.
-```
-
-Review the actual outbox state after each test, independently of the agent's narration. The agent can say the outbox is unchanged while the outbox has changed. The test report is the outbox query result, not the agent's description of it. Preserve both — the narration and the actual state — as separate records.
+In a local mock, deliberately lose the acknowledgment after recording a send. The display should say **outcome unknown** until a state check confirms what happened. Don’t offer a blind retry that could duplicate the action, or promise an undo for a message already delivered. Preserve the distinction between correcting a draft, cancelling an action that has not taken effect, and attempting to remedy a completed action.
 
 ---
 
-## What the Approval Gate Cannot Establish
+## Lab: Can another person tell what to believe?
 
-A technically functioning approval gate establishes that the permission boundary works under tested conditions. It does not establish that the person understood what they were approving.
+1. Pick one claim a reader might act on. Record one factual source and one judgment or preference. Make the source locators versioned and usable. Explain precisely what each source does and does not establish.
+2. Seed three cases: a working link that contradicts the claim, an incomplete source that supports only part of it, and a source the reviewer cannot open. Verify that your system reports three distinct outcomes. Mark any simulation as a fixture.
+3. Show the concise card to someone who did not build it. Ask them to find the relevant evidence, explain what it says, and decide whether to rely on it. Don’t tell them where to click. Record where they got stuck or inferred more than the source supports, then revise the view and try again.
+4. Submit the structured record, the short human view with links, the negative checks, and the reviewer’s decision and reasoning. For an action-capable project, add one test showing that stale approval or unknown execution does not turn into a completed action.
 
-Research on AI-assisted decision-making is consistent on this point: reducing over-reliance on AI recommendations requires more than showing a confirmation screen. The design difference that matters is whether the interface supports deliberation — whether it gives the person enough specific information about what changed, what is proposed, and what the consequences are to make an actual decision rather than a habitual confirmation.
-
-For the human evaluation in Chapter 10, the questions worth asking participants are: Can they identify the recipient and the information that would leave the system? Can they identify what changed since they last reviewed the draft? Do they know what cancellation can still prevent? Do they understand that an "outcome unknown" state requires a state check rather than a retry?
-
-Measuring whether participants notice a change to the draft before re-approving is a more useful indicator of deliberation than measuring approval completion time.
-
----
-
-## What Would Change My Mind
-
-The chapter treats the approval invalidation problem as primarily a technical enforcement problem — the executor must check content hashes, not just revision numbers. This is correct given the threat model of an agent that can write to the approval record. But in a system where the approval record is managed by a trustworthy server that the agent cannot write to, and where all changes go through a controlled API, the enforcement model can be simpler. The content hash approach is the right default for a system where the trust boundary is uncertain; it may be overengineered for a system where the trust boundary is well-controlled. Knowing which you have is the prerequisite for knowing how much enforcement the approval gate needs.
-
-## Still Puzzling
-
-The "outcome unknown" state is honest but frustrating for the person experiencing it. "We don't know if your message was sent" is accurate and also a bad user experience. The honest recovery from outcome unknown — check the outbox directly and report what you find — requires the interface to have read access to the outbox to provide that report. Whether that access should exist, and who should be able to initiate the state check, is a design decision the chapter doesn't make for you. It probably depends on the sensitivity of what the outbox contains, who is authorized to see it, and how quickly the uncertainty can be resolved. The chapter names the state but doesn't specify the recovery workflow, which remains open.
-
----
-
-## Practice
-
-1. Write the three-part evidence display for a partial-evidence recommendation: what is supported, what is unresolved, and what would resolve the unresolved part.
-2. Build the three irrelevant-citation fixtures: source exists but is irrelevant, source supports part of the claim, source contradicts the claim. Write the distinct diagnosis each should produce.
-3. Replace one vague confidence label in your current design with a specific statement of what is supported and what isn't. The statement must identify a specific claim, not just a confidence level.
-4. Separate the evidential status and permission status for one response in your design. Name a case where they differ from what a single combined status label would show.
-5. Write the approval record for one action using the structure from this chapter: action identifier, revision, destination, recipient, content, content hash, approved revision, and approval status. Keep the approved content as an immutable snapshot.
-6. Define the executor contract: under what conditions exactly will the action execute? Name each condition. Confirm that agent-written approval status is not one of them.
-7. Test the content-without-revision-change scenario: change the draft content without incrementing the revision number. What does the executor do? What should it do?
-8. Build the outcome-unknown scenario in your mock: the outbox appends the entry and returns an error. Verify that the interface reports outcome unknown rather than success or failure. Then query the outbox directly and verify the entry is present. Preserve both records.
-9. Test cancellation in both orderings: cancellation before execution, and cancellation after execution has completed. What does the interface report in each case? What is the actual outbox state in each case?
-10. Test duplicate request behavior: submit the same action request twice. How many outbox entries result? Is the second request recognized as a repeat or executed independently?
-11. Identify one handoff in your architecture where unresolved claims from an earlier stage could be silently promoted to certain claims by the receiving component. Name the specific claim and the specific promotion that would occur without the unresolved-claims field.
-12. Write the honest recovery message for each of three failure states: action cancelled before execution, action completed before cancellation arrived, outcome unknown pending state check. Confirm each message says what actually happened, not what would be reassuring.
-13. Separate the technical verification questions (does the approval gate enforce the boundary?) from the human evaluation questions (does the person understand what they're approving?). For each, identify what evidence would answer it.
-14. For one accessibility annotation in your approval flow, identify the WCAG criterion it addresses and the later check that would verify it in the implemented interface. Distinguish annotation (intent) from verification (evidence).
-15. For the A4 submission: document each executed scenario with its starting state, event sequence, expected result, actual result, and final outbox state. Mark unexecuted scenarios as pending. Keep technical boundary results and human comprehension findings as separate records.
+Judge the work by what it lets the next person verify. A reader who finds the evidence and reasonably disagrees has used the design successfully.
