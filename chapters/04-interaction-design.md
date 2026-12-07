@@ -1,13 +1,12 @@
-# Chapter 4 — Interaction Design and Conducting AI Critique
-*Why a static screen is always a lie, and what to do about it.*
+# Chapter 4: Interaction Design and Conducting AI Critique
 
-A screen is a photograph of one moment in a journey that has a before and an after. The photograph doesn't show how you got there. It doesn't show what happens when you tap the button, what appears when the search fails, or where you land when you close the detail view and need to try again. A screen shows what the interface looks like when everything is going according to plan and the data is clean and the user knows exactly what they're doing.
+*A storyboard shows what you intend. A running build shows what happens. Play it before you sign off.*
 
-None of those conditions are reliably true.
+Imagine you are building a platform game. The storyboard shows a character jumping from one ledge to the next. An automated test can press Jump, check that the character leaves the ground, and repeat that check on every ledge in the demo. Then you sit down and play. You press Jump a little early, miss, and can’t tell whether you mistimed the jump or the game ignored you. The control works in the test; the interaction still needs work.
 
-The gap between a screen and an interaction is the difference between depicting a state and specifying a behavior. A static mockup of a search results view looks complete. It has a list, titles, descriptions, a back button. But it doesn't specify what the list looks like when the search takes three seconds. It doesn't specify what happens when the query returns nothing. It doesn't specify what the user sees if the source exists in the catalog but the link is broken. It doesn't specify whether the query is preserved when the user navigates to a detail view and comes back.
+An app works the same way. Figma frames can outline a search flow. A browser test can click Retry and confirm that it sends another request. A person trying to find a course resource may not even know they should retry, because the screen says “No results” when the service is down. These are different failures. Testing one doesn’t rule out the other.
 
-Each of those unspecified states is a design decision that someone will eventually make — either you, intentionally, or the implementation, by default. The interaction specification is how you make it intentionally.
+Use three kinds of evidence: **inspect the plan, exercise the running behavior, and watch the intended user try the task.** For a human-facing design, play it yourself and get feedback from someone who doesn’t know what you intended. For an agent-facing design, run it with the kind of agent that will use it. The responsible human decides whether the resulting evidence is enough to ship in either case.
 
 ---
 
@@ -48,6 +47,43 @@ A screen is a visual frame — a layout, a viewport, a rendered page. A state is
 The state record specifies behavior. The screen depicts one visual instantiation of a state. You need both, and you need them in dialogue. A screen without a state record is a picture. A state record without a screen is an abstraction. The pair constitutes a specification.
 
 This distinction lets you name all the states that need specifying without artificially inflating the screen count. Eight states — initial, loading, results, no-results, failed-lookup, source-detail, inaccessible-source, error — don't require eight elaborate frames. Some share a frame with different annotations. Some require only a transition annotation until a prototype can instantiate them. But every state needs to be named, because an unnamed state is a state the design has decided not to think about.
+
+---
+
+## Test the controls, then play the game
+
+Use AI to draft tests and drive a running browser, but anchor repeatable checks to rules you can inspect. Make a state-by-action list and cover the declared cases systematically. That is what “exhaustive” means here: exhaustive over the scenarios you named, not a promise that the app can never fail. Start with a failure you can deliberately trigger, and make sure the test fails when the behavior is wrong.
+
+| Case in the running resource finder | Repeatable check | Human playtest |
+| --- | --- | --- |
+| A result opens | The control opens the expected approved source, not just any URL. | Can the person predict what will open and explain why the source is relevant? |
+| The catalog times out | Force a timeout. Show a service error, preserve the query, and verify that Retry sends a new request. | Without coaching, can the person tell whether nothing matched or the search never finished? Can they recover? |
+| An older response arrives late | Send A then B; deliver B then A. The interface still shows results for B. | During a slow search, can the person tell which question is being answered and whether it’s safe to continue? |
+| The person inspects a result and returns | Restore the query and filters, scroll position, and the agreed keyboard-focus target. | Is it clear where the person was, and can they resume comparing without starting over? |
+
+Automation should check the outcome of an action, not only whether a click registered. Save the build, inputs, expected and actual behavior, and any failures. Put missing fixtures or unsupported cases in the record as untested. An agent's narration, a green summary without assertions, and a screenshot of a favorable state are not runtime evidence.
+
+For the human pass, play both prototypes yourself first. Then give a fresh reviewer a task rather than a tour: “Find an eligible reading for your next assignment. Tell me what you would do if the search couldn’t finish.” Watch where they pause, what they expect to happen, and how they recover. Don’t explain the interface until they’ve tried it. Separate the observation (“they cleared the query and retyped it”) from the interpretation (“they may not have realized Retry would preserve it”). A classmate can find a problem; one classmate doesn’t establish that the design works for everyone.
+
+**Revise and replay.** In an illustrative run, imagine a reviewer clears the query after a timeout. Instead of adding a longer help page, move the recovery next to the message: “Search didn’t finish. Your question is still here.” Put Retry immediately below it. Then rerun the timeout regression and give a fresh reviewer the same task without cues. If you retest with the same person, name that limitation: they now know where to look. One useful loop is **observe a problem → make one change → check for regressions → replay the task → record what improved or remains open**.
+
+---
+
+## Design for the actual caller: person, agent, or both
+
+A person in a browser and an agent calling a tool may use the same catalog, but they don’t interact with it the same way. Design each surface for its intended caller and give each its own tests.
+
+| Surface | What you design | What you verify |
+| --- | --- | --- |
+| **Human-facing app** | Labels people recognize, a visible response to their actions, keyboard access, and a recovery path they can discover. | Browser checks show the transitions work. Real people try the task so you can see where meaning, timing, or control breaks down. |
+| **Agent-facing MCP tool or API** | Discoverable intent, typed inputs and outputs, clear status codes or fields, source IDs, scope, and well-defined retry and stop behavior. | A contract test checks exact inputs and outcomes. An intended client or agent then tries realistic tasks in a sandbox, including cases where it should choose a different tool or stop. |
+| **App backed by an agent or tool** | A stable mapping from tool outcomes to human messages and controls. | Verify the tool response, the mapping, and the person’s interpretation independently. A usable UI doesn’t prove the tool contract works; a valid tool response doesn’t prove the UI makes sense. |
+
+Take the same timeout from the table above. In the app, a person needs plain wording and a Retry control. An agent needs a machine-readable way to distinguish an empty result from a service failure. In an illustrative, read-only `search_course_resources` contract, `no_match` means the search finished with zero candidates in the approved scope; `service_unavailable` means it did not finish. These are application-level outcomes, not built-in MCP status names. The tool metadata describes the scope, required arguments, source IDs, and what each outcome means. For an MCP tool, follow the applicable [MCP tool specification](https://modelcontextprotocol.io/specification/latest/server/tools) for schemas and error reporting.
+
+Use deterministic fixtures to test missing arguments, an out-of-scope course, no match, timeout, and a valid match with a resolvable source ID. Then give a sandboxed agent ordinary requests, not instructions that tell it which tool to call. Does it select the right tool without coaching? Does it use the right scope? Under a timeout, does it stop after the allowed retry instead of inventing a source? Record the actual calls, outputs, and resulting action. If the agent calls the tool flawlessly but the service treats a timeout as a match, that’s a contract failure. If the contract works but the agent chooses the wrong tool, inspect the tool description and the client’s behavior before revising either.
+
+**Sign off on the interaction you actually tested.** For a human journey, real use is the evidence for whether it makes sense. For a machine-only surface, contract results and representative agent runs are the evidence for whether the caller can use it. In either case, a person reviews the evidence, names the untested paths, and accepts or blocks release. The AI that produced or exercised the interface doesn’t sign it off.
 
 ---
 
@@ -131,7 +167,7 @@ A finding that says "the no-source state looks confusing" is not a located findi
 
 Now evaluate the evaluation.
 
-The simplification proposal is the most common AI critique failure for interaction design: recommend removing a state or condition because it makes the flow longer. In the worked example: Claude recommends removing the no-source state because it makes the flow longer. The no-source state is a requirement — it is the boundary that distinguishes "nothing eligible exists" from "something failed." Removing it would allow a failed lookup to appear as a false conclusion about the catalog's contents.
+The simplification proposal is the most common AI critique failure for interaction design: recommend removing a state or condition because it makes the flow longer. In the worked example: Claude recommends removing the no-source state because it makes the flow longer. The no-source state preserves the distinction between “this search returned no matches” and “the search failed.” Removing it would allow a failed lookup to appear as a false conclusion about the catalog's contents.
 
 The correct response is not to reject the concern. The correct response is to separate the concern — the state might be unnecessarily verbose — from the proposed solution — remove it entirely. Investigate whether the message can be shorter. Revise it to state what is missing and what the user can do next. Preserve the state.
 
@@ -218,3 +254,9 @@ The coverage check depends on the student knowing what the journey's states are 
 13. Run the coverage check on your critique session. List the journey states Claude addressed and those it didn't. For one uncovered state, assess whether the gap is because the state is fine, because the static-screen evaluation couldn't reach it, or because you missed it in the state record.
 14. Select one Defer or Unresolved entry from your ledger. Write the complete investigation entry: specific question, missing evidence, test and expected observation, consequence if wrong, and interim decision. Confirm the interim decision is time-limited.
 15. Defend your selected interaction concept in writing. Address hierarchy decisions, behavioral trade-offs, and accessibility intent. Your defense may not use the phrase "I prefer."
+
+## Submission checkpoint: Show the replay
+
+Bring two interaction concepts at comparable fidelity, a state record, and a finding ledger. Mark the intended caller for each surface. Include the build or prototype version and one trace that goes through a failure and recovery. Show the initial test, the revision, and the repeat test. For a human-facing surface, report both your own playthrough and feedback from a fresh user or reviewer. For an agent-facing surface, include a contract check and an agent run that can reveal a wrong call or an unsafe guess. For a mixed surface, show both.
+
+Close with a human decision record: what you accept for this version, what AI tested, what you or another person independently observed, what remains untested, and what would block release. If you only have a storyboard, say what it establishes and leave the interaction unverified.
