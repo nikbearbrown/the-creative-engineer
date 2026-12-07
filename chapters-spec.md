@@ -101,32 +101,15 @@ Each chapter opens with a concrete design decision and learning outcomes, develo
 
 **Evidence or milestone:** **A2: Experience concepts and design rationale**
 
-### Chapter 5 — Design systems as instructions for agents
+### Chapter 5: Agentic Design Systems: Observability and Interpretability
 
-**Planned file:** `chapters/05-design-systems.md`
+**Chapter file:** `chapters/05-design-systems.md`
 
-**Supplied scope:** Figma components, variants, variables, auto layout, naming, annotations, and responsive behavior; specify what Claude should preserve, infer, or ask before changing
+**Capability and outcome:** Make design rules usable by agents; capture the provenance of a build and its checks; produce a review view that lets a human inspect evidence and approve or block a specific version.
 
-**Capability and outcome:** Specify a reusable Figma system with explicit rules for what an implementing agent may change.
+**Worked example:** Trace a missing source link from rule authoring to retrieved context, implementation, and test output. Separate what the trace establishes from what the reviewer infers. Repeat the check after revision.
 
-[INFERRED FROM: Week 5 activities and milestone; proposed blocks, example, and exercises]
-
-**Content blocks:**
-
-- Components and variants
-- Variables auto layout and responsive behavior
-- Naming and design annotations
-- Agent constraints and clarification rules
-
-**Worked example:** Follow a student-designed educational resource assistant through components and variants and agent constraints and clarification rules. Show the student's decision, Claude's proposed contribution, a rejected alternative, and the evidence required to accept a revision. Label the example as illustrative; do not invent completed user studies or tool executions.
-
-**Assessable exercises:**
-
-1. Analyze: identify an unsupported assumption in the example and specify evidence that could challenge it.
-2. Apply/Create: produce this chapter's milestone for the reader's own product, AI tool, portfolio, or other experience; record one bounded instruction to Claude and one human decision.
-3. Evaluate: review a peer's artifact against the chapter outcome, identify a consequential weakness, and propose a test or revision that would address it.
-
-**Evidence or milestone:** Inspectable design system and documented interaction states
+**Evidence or milestone:** Agent-readable design rules, a versioned run trace, and a human review receipt.
 
 ### Chapter 6 — Conducting AI through design context
 

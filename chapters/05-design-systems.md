@@ -1,17 +1,18 @@
-# Chapter 5 — Design Systems as Instructions for Agents
-*The difference between a component an agent can see and a rule an agent will follow.*
+# Chapter 5: Agentic Design Systems: Observability and Interpretability
 
-Here is a failure that happens silently.
+*Give the agent rules it can build from. Give the reviewer evidence they can check.*
 
-You build a design system. You define a resource card with a title, a relevance explanation, and a source link. You create variants for the available and unavailable states. You name your colors semantically — `color/text/primary`, `color/action/primary` — so the intent is legible. You write a usage note in the component description: "Keep the source link adjacent to the recommendation. Do not hide the no-source state." You connect the specimen to Figma MCP. You ask Claude to implement the resource card.
+The course-resource card looks finished. Its title is legible, its spacing matches the Figma component, and the explanation sits where it should. The source link is missing. Did the agent never receive the rule? Did it receive an older version? Did it restate the rule correctly and then drop the link in the code? Or did it render a link that goes nowhere?
 
-Claude produces something that looks like your resource card. The title is there. The explanation is there. The colors are approximately right. There is no source link.
+Those failures can look identical in a screenshot. They need different fixes. If you can’t see which rules arrived, which files changed, and what the checks actually ran, you can’t tell which fix to make. If all you have is a tool log with hundreds of lines and no starting point, you may have the evidence but still have no practical way to review it.
 
-Did Claude fail to follow the rule? Or did Claude never receive it?
+Build three things together:
 
-Those are different problems with different fixes. If the rule was in the retrieved context and Claude ignored it, the problem is interpretation. If the rule was in the file but never appeared in the retrieved context, the problem is communication. If the rule was in the component description but that description wasn't exposed by the tool that ran, the problem is you haven't checked what the tools actually return. Blaming the implementation before answering those questions is debugging in the wrong place.
+1. **A specification an agent can use.** Put component IDs, tokens, variants, constraints, and acceptance checks in sources the agent can actually retrieve.
+2. **A record of what happened.** Capture the inputs and versions, tool actions and outcomes, changes, checks, and handoffs that make a run reconstructible. That is the observability side. **Provenance** connects a specific output to the source, action, and actor that produced it.
+3. **A review view a human can use.** Explain what changed, which rules matter, what failed or wasn't checked, and how to get to the original evidence. That is what *interpretability* means in this chapter. It is about understanding observable system behavior, not reconstructing a model’s private reasoning.
 
-This chapter is about building a design system that functions as an instruction set — and about developing the discipline to verify whether your instructions are actually reaching the agent before judging whether it followed them.
+Chapter 3 asks who made the decision and why. Chapter 4 asks whether an interaction really works in use. This chapter gives the reviewer a route from the decision to the implementation to the test, and back again.
 
 ---
 
@@ -37,9 +38,61 @@ Tracking whether an instruction reaches an agent requires distinguishing four st
 
 *Interpreted:* does the agent's restatement of the rule preserve its meaning? When you ask the agent to list the rules it retrieved, does it restate "keep the source link adjacent to the recommendation" accurately — or does it paraphrase in a way that loses the specificity?
 
-*Implemented:* does the resulting artifact satisfy the rule? This is the check most people perform first. The argument of this chapter is that it should be the last check, not the first, because a failure at implementation could be a failure at any of the three stages before it.
+*Implemented:* does the resulting artifact satisfy the rule? This is the check most people perform first. Start wherever a problem is visible, then trace backward through the earlier checkpoints before deciding how to fix it.
 
 <!-- → [DIAGRAM: Four-stage pipeline. Authored (rule explicit in designated source) → Retrieved (rule appears in tool response) → Interpreted (agent's restatement preserves meaning) → Implemented (artifact satisfies rule). Gap arrows between each stage labeled with the failure mode at that gap: "rule not in a designated source," "tool didn't expose the source," "paraphrase lost specificity," "implementation diverged." Caption: A failure at implementation could be a failure at any earlier stage. Identify where the discrepancy first becomes observable.] -->
+
+---
+
+## Make two views of the same work
+
+The agent should not have to infer a requirement from a screenshot. Give each consequential rule a stable ID, a versioned source, a scope and disposition, an expected behavior, and a check. A Figma component or token ID tells the agent what to reuse. A rule tells it what must survive the translation. Make clear which source governs a conflict. If a required rule is missing, stale, or contradictory, the agent should stop and ask rather than silently select one.
+
+| Rule ID | Scope and disposition | Agent-readable requirement | Evidence expected |
+| --- | --- | --- | --- |
+| DS-12 | Resource card; preserve | With a valid approved source, keep a working source link next to its recommendation. | Rendered card, destination check, and the rule version used. |
+| DS-18 | Status message; preserve | When catalog lookup fails, render the failure variant, not the no-match variant. Preserve the query. | Timeout and zero-match fixtures with distinct expected results, plus a retry check. |
+| DS-27 | Resource card; infer within bounds | Allow the title to wrap without changing reading order or hiding the source. | A narrow render with a long title and keyboard navigation checked. |
+| DS-31 | Shared components; ask first | Stop before adding or replacing a shared variant outside the brief. | A recorded approval or a blocked proposal. A rule in a file does not enforce permission by itself. |
+
+The human reviewing this run needs a different view: “Two components changed. DS-12 failed on the new card. Open the card, compare it with the rule, and test that the source opens.” Both views point to the same rule and artifact IDs. Don’t maintain a second set of facts in prose that can drift away from the run.
+
+---
+
+## Observability: keep the trail as the work happens
+
+Start with a run ID. Record the objective and scope, the actor or service responsible, the starting commit, the Figma file or node and revision (or a captured export when no revision is exposed), and the exact rules and versions available. Link related events with the same run ID, and preserve the event order or parent reference so reviewers can follow parallel steps.
+
+| Record | Minimum evidence |
+| --- | --- |
+| Input or retrieval | Tool and operation, timestamp, source version or snapshot, outcome, and a locator to the returned context. Record omitted or inaccessible rules as well as retrieved ones. |
+| Proposed action or decision | What was proposed, relevant rule IDs, who proposed it, and whether it was allowed, denied, deferred, or left pending. Keep human rationale separate from an agent’s explanation. |
+| Actual change | Artifact and version, file diff or component changes, completed or failed status, and which action produced it. A command request is not proof it ran. |
+| Check | Rule ID, artifact version, fixture or steps, expected and actual outcomes, and a log or capture. Distinguish pass, fail, not run, and inconclusive. |
+| Review | Reviewer, version under review, decision and scope, checked evidence, outstanding risk, and any condition for reopening. Edits invalidate the affected checks and approval until reviewed again. |
+
+Here, “log everything” means preserve a trace for every consequential action and outcome, including failed calls, retries, denied actions, and skipped checks. It does not mean copying passwords, access tokens, private student data, or full tool payloads into a public repository. Redact at capture where possible and link to restricted evidence when necessary. Set access and retention intentionally. If an event was expected but never captured, mark it **missing evidence**; do not turn silence into a pass. Capture tool receipts and test results from the tools that produced them when possible. Label self-reported summaries as such.
+
+These are small-project conventions, not a requirement to install a monitoring stack. A structured run log, versioned artifact links, and a review page are enough for the lab. The relationship between an artifact, the activity that produced it, and the responsible person or system is also the organizing idea of [W3C PROV](https://www.w3.org/TR/prov-overview/).
+
+---
+
+## Interpretability: give the reviewer a place to start
+
+A reviewer shouldn’t have to read every event to discover the important thing. Start with **what changed, what matters, and what needs a decision**. Sort blockers first. For each finding, show the claim, the relevant rule, the exact artifact version, the evidence, and one action the reviewer can take. Put the underlying event or diff one click away. Label inference as inference and surface gaps instead of smoothing them over.
+
+Here is an illustrative review card for the resource assistant. No project was run to produce these example entries:
+
+| What the reviewer sees | What they can open or do |
+| --- | --- |
+| **Approval blocked: DS-12.** The recommendation renders, but its approved source cannot be opened. | Open the failed fixture and the card in build B-17; compare the expected source ID with what the link opens. |
+| **First observed gap: retrieval.** The authored rule is in version R-4, but the retained response in this run did not include it. | Compare the source and the captured tool response. Check whether another recorded input supplied the rule before concluding it was unavailable to the agent. |
+| **Next step:** expose the rule through an accessible source, rerun the retrieval and build, and replay the same fixture. | Inspect the new event and artifact versions. Don’t close the finding just because the new assistant report says “fixed.” |
+| **Not checked:** keyboard navigation through the revised card. | Perform a keyboard pass before approving the relevant interaction. |
+
+Switch one fact and the diagnosis changes. If DS-12 was present in the response and the restatement preserved its meaning, inspect the diff and test fixture before changing Figma or blaming retrieval. A log can tell you the first place a discrepancy is visible. It does not tell you what the model was thinking or guarantee you’ve found the root cause.
+
+Make the review practical. Let a reviewer jump from a finding to the affected component, run the check, record what they saw, and approve, return, or block that specific build. A checkbox that says “human approved” is not enough. The receipt should say **who signed off on which version, what they checked, what they accepted, and what remains outside that approval**.
 
 ---
 
@@ -185,3 +238,7 @@ The preserve/infer/ask framework assumes a clean hierarchy: some rules are invio
 13. For one open gap in your design system, write a bounded resolution entry: what is unresolved, why it can't yet be confirmed, what check would resolve it, who owns the check, and by which submission checkpoint it must be complete.
 14. Examine one status message variant. Confirm it is named for the specific condition it represents — not a generic label — and that the message text and recovery action are appropriate to that specific condition, distinct from all other status variants.
 15. Write the distinction between a visual convention and a product requirement for one rule in your preserve table. Name the different acceptance check each requires.
+
+## Submission checkpoint: From a rule to a receipt
+
+Bring one small design-system slice, its machine-readable rules, a recorded run, and a human review page. Include one failed or missing-rule case, then make a revision and rerun the same check. If you deliberately seed the failure, label it as a test fixture. Ask a peer who didn’t build it to start at the review page, locate the original evidence, and explain what they would approve or block. If they can’t get there without you reading the logs aloud, revise the review page. Submit the sign-off or a documented decision to block, tied to a specific artifact version. A clean screenshot alone does not complete the exercise.

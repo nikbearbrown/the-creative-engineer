@@ -10,7 +10,7 @@ These are chapter drafts, not final publication copy. They include worked exampl
 2. [Problem design and conducting AI inquiry](02-problem-design.md)
 3. [Defensible Decisions](03-identity-information-architecture.md)
 4. [Interaction design and conducting AI critique](04-interaction-design.md)
-5. [Design systems as instructions for agents](05-design-systems.md)
+5. [Agentic Design Systems: Observability and Interpretability](05-design-systems.md)
 6. [Conducting AI through design context](06-design-context.md)
 7. [Designing agentic systems and conducting workflows](07-agentic-systems.md)
 8. [Midterm defense: design and conducting decisions](08-midterm-defense.md)

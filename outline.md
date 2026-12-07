@@ -16,9 +16,9 @@ The chapter order, titles, and milestones below follow the author's supplied sch
 4. **Interaction design and conducting AI critique**
    - Planned manuscript: `chapters/04-interaction-design.md`
    - Evidence or milestone: **A2: Experience concepts and design rationale**
-5. **Design systems as instructions for agents**
+5. **Agentic Design Systems: Observability and Interpretability**
    - Planned manuscript: `chapters/05-design-systems.md`
-   - Evidence or milestone: Inspectable design system and documented interaction states
+   - Evidence or milestone: Agent-readable design rules, a versioned run trace, and a human review receipt
 6. **Conducting AI through design context**
    - Planned manuscript: `chapters/06-design-context.md`
    - Evidence or milestone: Bounded design-to-implementation experiment and fidelity comparison
