@@ -111,32 +111,15 @@ Each chapter opens with a concrete design decision and learning outcomes, develo
 
 **Evidence or milestone:** Agent-readable design rules, a versioned run trace, and a human review receipt.
 
-### Chapter 6 — Conducting AI through design context
+### Chapter 6: Context Engineering for Agentic Design
 
-**Planned file:** `chapters/06-design-context.md`
+**Chapter file:** `chapters/06-design-context.md`
 
-**Supplied scope:** Call Figma MCP through NEU Claude; compare a screenshot with structured context; specify scope, acceptance criteria, permissions, and change review; conduct Claude's implementation
+**Capability and outcome:** Route an agent from short standing instructions to relevant, verified context. Distinguish source authority from freshness and evidence from instructions. Verify what the agent received, then compare outcomes without changing the task or assuming a larger context is better.
 
-**Capability and outcome:** Conduct a bounded Figma-MCP-to-Claude implementation and evaluate screenshot versus structured-context fidelity.
+**Worked example:** Start with an infographic-rule index, then compare the same resource-card brief with a screenshot versus a screenshot plus scoped Figma context. Keep context receipts and separate retrieval from implementation.
 
-[INFERRED FROM: Week 6 activities and milestone; proposed blocks, example, and exercises]
-
-**Content blocks:**
-
-- Institutional connection and authorization
-- Screenshot versus structured design context
-- Task scope and acceptance criteria
-- Implementation fidelity and change review
-
-**Worked example:** Follow a student-designed educational resource assistant through institutional connection and authorization and implementation fidelity and change review. Show the student's decision, Claude's proposed contribution, a rejected alternative, and the evidence required to accept a revision. Label the example as illustrative; do not invent completed user studies or tool executions.
-
-**Assessable exercises:**
-
-1. Analyze: identify an unsupported assumption in the example and specify evidence that could challenge it.
-2. Apply/Create: produce this chapter's milestone for the reader's own product, AI tool, portfolio, or other experience; record one bounded instruction to Claude and one human decision.
-3. Evaluate: review a peer's artifact against the chapter outcome, identify a consequential weakness, and propose a test or revision that would address it.
-
-**Evidence or milestone:** Bounded design-to-implementation experiment and fidelity comparison
+**Evidence or milestone:** Topic index, context receipts, and a bounded design-to-implementation comparison.
 
 ### Chapter 7 — Designing agentic systems and conducting workflows
 

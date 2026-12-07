@@ -11,7 +11,7 @@ These are chapter drafts, not final publication copy. They include worked exampl
 3. [Defensible Decisions](03-identity-information-architecture.md)
 4. [Interaction design and conducting AI critique](04-interaction-design.md)
 5. [Agentic Design Systems: Observability and Interpretability](05-design-systems.md)
-6. [Conducting AI through design context](06-design-context.md)
+6. [Context Engineering for Agentic Design](06-design-context.md)
 7. [Designing agentic systems and conducting workflows](07-agentic-systems.md)
 8. [Midterm defense: design and conducting decisions](08-midterm-defense.md)
 9. [Designing trust and human intervention in agentic AI](09-trust-human-intervention.md)

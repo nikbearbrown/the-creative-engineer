@@ -1,15 +1,53 @@
-# Chapter 6 — Conducting AI Through Design Context
-*Connect Figma to Claude, bound the implementation, and review fidelity — including what the agent received, what it used, and what you had to correct.*
+# Chapter 6: Context Engineering for Agentic Design
 
-Here is what the comparison exercise is actually testing.
+*Give the agent enough verified context to do the work, and a map for finding the rest.*
 
-You give Claude a screenshot of your resource card frame. You ask it to implement the component. The output is close — the title is there, the spacing is approximately right, the colors are plausible. You compare it to a second implementation that received the same screenshot plus structured design context retrieved through Figma MCP. The second output matches more precisely.
+Ask an agent to fix labels on a course infographic. You could give it the entire design library, every workshop note, six previous drafts, and a long thread about chart styles. It might still miss the one rule that matters: a percentage needs a denominator. You could give it only “fix the labels,” and it might invent the denominator because it never saw the source table.
 
-You conclude that structured context produced the better result.
+A better starting point is a short `AGENTS.md`: tell the agent what must always be true and where to look when the task changes. For this task it opens `docs/infographics.md`, the relevant table, and the exact Figma node. It leaves the rest of the library alone. If the source table cannot establish the denominator, it makes the gap visible rather than filling it.
 
-This conclusion may be right. But it conflates several things that are worth keeping separate. The structured context included layout metadata, token values, and a code starting point that Figma's server produces alongside the design information. The second agent also had Code Connect mappings telling it which code component corresponds to which Figma component. If the second implementation is better, is it because of the structured representation, the additional information, the reference implementation, or something else entirely? One pair of outputs doesn't answer that question. The experiment can show what happened. It can't isolate what caused it.
+This is **context engineering**: deciding what information the agent receives, what it can look up, when it should retrieve it, and what survives between stages. Prompt writing is one part. Project instructions, tools and their outputs, source files, examples, session state, and handoffs all affect what the agent can do. [Anthropic describes just-in-time retrieval alongside preloaded context](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents). [Liu and colleagues’ *Lost in the Middle* experiments](https://aclanthology.org/2024.tacl-1.9/) found that some models used relevant information less reliably in the middle of long inputs on the tasks they tested. That is a reason to measure whether the important rule reached the result, not a universal token limit or a rule that short prompts always win.
 
-What the experiment can reliably teach is something more modest and more useful: the discipline of specifying exactly what each run received, enforcing the isolation you claim, and reviewing the outputs against criteria defined before either run began. That discipline is the point. The measurement is evidence for your specific project, not a finding about structured context in general.
+## What belongs in context, and when?
+
+| Kind of context | Load when | What to retain |
+| --- | --- | --- |
+| Standing instructions | At startup or the applicable project scope | The constraints that cut across tasks: what may change, where authoritative rules live, when to stop, and how to verify. Actual permissions are configured separately. |
+| Task brief and acceptance checks | At the start of this task | The intended user, goal, allowable changes, required states, and definition of done. Keep high-stakes constraints visible. |
+| Domain rules and skills | When the skill or subject is relevant | Infographic, accessibility, or design-system rules with scope and owner. Route to one authoritative copy instead of pasting it into multiple files. |
+| Design artifacts, examples, and code | When planning or implementing the affected slice | The selected Figma node, states, variable bindings, component contracts, relevant files, and one useful example. Distinguish examples from requirements. |
+| Current facts and tool results | When a claim depends on something current, absent locally, or contested | A scoped retrieval, its exact source and version or date, and enough original evidence to verify what it establishes. |
+| History and handoff | When resuming or switching phases | Current version, decisions with reasons and evidence IDs, unresolved checks, and next authorized action. Keep the full trace accessible; don’t reload it by default. |
+
+These are choices about what to load, not new authority levels. A web page, Figma description, code comment, or prior generated summary is not permission to take a new action. The design source can say how a component looks; the project owner still decides scope and sign-off.
+
+## A small front door and a useful index
+
+Here is an illustrative project instruction file. In a real repository, make sure the linked paths exist and describe the cases that should trigger each read.
+
+```markdown
+# Project instructions
+
+- Use approved sources; do not invent data or source links.
+- Edit only the files named in the task. Stop if a required rule or evidence is missing.
+- Report what changed, which checks actually ran, and what remains unverified.
+
+Read only the guides relevant to the task:
+- Charts, rates, labels, or explanatory graphics: docs/infographics.md
+- Layout, components, tokens, or interaction states: docs/design.md
+- Evidence needed for review: docs/verification.md
+```
+
+A pointer has to say **when to follow it**. A bare index of thirty filenames makes the agent guess. A guide should say what it governs, link to its authoritative sources, and name the check that enforces the rule. If a frequently used rule must apply before retrieval, put that rule in the short front door. If a guide has become a second encyclopedia, split it by task or give it a section index. [OpenAI documents project instructions through AGENTS.md](https://developers.openai.com/codex/guides/agents-md); [Claude Code documents CLAUDE.md and its loading behavior](https://code.claude.com/docs/en/memory). Confirm what your client loaded rather than assuming the same filename or lookup behavior across clients. A pointer to read a file on demand is different from an import that includes it automatically.
+
+### Verified first, current when necessary
+
+1. **Use the approved source matched to the claim.** A project rule governs the prototype. A dataset and its definitions govern its numbers. An official product reference governs a claim about tool behavior for its applicable version. Neither a search snippet nor a confident model answer can replace those.
+2. **Look outward for a reason.** Search when the project lacks an answer, behavior may have changed, or two sources disagree. Scope the question, prefer a primary source, open it, record the relevant passage and date or revision, and distinguish what it says from your inference. Search results are evidence to inspect, not a new set of instructions.
+3. **Keep a context receipt.** Record what was intended to load, actually loaded, omitted, or incomplete; where it came from; and the evidence still needed. If the sources conflict, name the conflict and who can resolve it. Don’t silently merge competing rules.
+4. **Budget for the next step.** Keep enough space for retrieved evidence and the next operation. Prefer excerpts with locators, a smaller Figma node, or a fresh focused session to repeatedly appending whole outputs. Before shortening a long session, keep the active constraints, failures, source locators, and approvals in a checkable handoff. A summary of a source is not the source.
+
+For the infographic example, a useful receipt is: “Loaded `docs/infographics.md` §Rates at commit X, the data dictionary’s definition of an attendee, rows for Workshops A and B, and the chart node. Did not load the rest of the deck. The total for Workshop B is missing; leave that rate uncomputed.” Another agent can pick up the work without inheriting a made-up number.
 
 ---
 
@@ -17,7 +55,7 @@ What the experiment can reliably teach is something more modest and more useful:
 
 Use the Northeastern Claude account and the course's supported client. Confirm with the instructor which client is provisioned and whether Claude Code is available in your account — institutional deployments vary, and the lab's enforcement mechanisms require Claude Code specifically. If Claude Code is not available, the chapter describes a labeled offline fallback.
 
-Figma documents two installation routes for Claude Code. The plugin install is preferred:
+Check [Figma’s remote-server setup guide](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/) for the supported options in your client. In this lab, a plugin setup may supply extra workflow context:
 
 ```bash
 claude plugin install figma@claude-plugins-official
@@ -59,9 +97,7 @@ Map each line of the contract to an enforcement mechanism. Allowed changes becom
 
 The things the enforcement layer cannot handle — preserve source placement, preserve state distinctions, ask first on new states — are the things your review is for. The review is more valuable when it's focused on what can't be enforced rather than also checking whether the agent ran `git push`.
 
-For the Figma server itself: condition A (screenshot only) should have the Figma server denied in its project settings, with `/mcp` confirming it's unavailable. If the server is installed at user scope, it reaches condition A regardless of what the task contract says. Install at local scope only, and verify the denial actively.
-
-<!-- → [TABLE: Two-column table showing project settings differences between conditions A and B. Column headers: Condition A (screenshot only), Condition B (screenshot plus context). Rows showing key permission differences: Figma server (mcp__figma denied entirely — get_design_context, get_metadata, get_screenshot, get_variable_defs allowed; use_figma and generate_figma_design denied), Test files (Edit(./tests/**) denied — same), Deployment (WebFetch denied, sandbox on — same), Plan mode (defaultMode: plan for first prompt — same). Caption: The two conditions differ only in Figma server permissions. Everything else is identical. That's the comparison.] -->
+Choose whether you are testing **a frozen context package** or **live retrieval**. In the main lab, collect context in a separate approved read-only session. Deny live Figma and web access in both implementation runs, verify the boundary, and give only B the saved package. An optional live run is a different condition: record which tools it actually used and what it received. Avoid changing plugins and permissions in ways that add unrecorded instruction files or tools.
 
 ---
 
@@ -71,7 +107,7 @@ Prepare two equivalent starting copies — the same starting folder, the same de
 
 Several leakage paths undermine the comparison if not closed. A shared git history between the two folders. A shared project instruction file with different content. A user-scope Figma server that reaches condition A. Files written by an earlier B run — a design-system-rules output file, for example — present in A's working tree. A session that carries context from a previous run. Close each one before beginning.
 
-Freeze condition B's design context before either implementation begins. Retrieve the content from the Figma frame, save the complete tool response, and give it to B as a file. This separates the retrieval step from the implementation comparison and means you know exactly what B received. It also closely matches the historical playlist observation referenced later in this chapter, where saved context rather than live retrieval was used.
+Freeze the package before either implementation begins. A gets the screenshot and the common task brief and project rules. B gets those same inputs plus a scoped structured capture of the resource-card node. Save the capture, check that the needed rule and state are actually present, and record the tool, version, and any truncation. Freeze both receipts. This shows what was supplied; the plan and tool record help establish what was read.
 
 Plan mode enforces read-only behavior for the first prompt. Before either implementation begins, ask each agent to report what it received and produce a file-level plan:
 
@@ -93,21 +129,25 @@ Separate observed passes from checks you could not perform.
 Do not publish or expand scope.
 ```
 
-Capture everything that matters for comparison: the prompt, the full returned context for B, the file changes, the test results, and the rendered output. Inspect the actual output — don't accept the agent's description of it.
+Capture the prompt, context receipt and reference to the retained response, file changes, test results, and rendered output. Keep private data and credentials out of the shared report. Inspect the actual output — don't accept the agent's description of it.
 
-Run each condition at least three times from clean starting copies. LLM code generation is nondeterministic even with identical prompts, and agent runs add more sources of variance — tool order, file exploration, retries. A single A-versus-B comparison shows what can happen. Three runs each lets you report how often each condition passes each check.
+For a classroom demonstration, one run per condition can show what happened. For the repeated comparison, choose the count in advance (for example, three runs per condition), start fresh each time, and report every result rather than selecting the best run. Model behavior, file exploration, and retries can vary even when the prompt is identical.
 
 ---
 
 ## What the Agent Actually Received
 
-Before comparing outputs, examine what B received. Figma's documentation is specific about this: the MCP server extracts structured context from the selected frame — layout, component structure, token values, variable definitions — and passes that context alongside a code starting point to the agent. B is not receiving design context in place of reference implementation material. It may be receiving both.
+Before comparing outputs, examine what B received. [Figma recommends using a lightweight outline and smaller selections for large frames](https://developers.figma.com/docs/figma-mcp-server/avoid-large-frames/). If a rule is absent from a partial capture, record its status as unknown, retrieve the specific node again, and keep both receipts. Figma's documentation is specific about this: the MCP server extracts structured context from the selected frame — layout, component structure, token values, variable definitions — and passes that context alongside a code starting point to the agent. B is not receiving design context in place of reference implementation material. It may be receiving both.
 
 Mark which parts of B's final code were already present in the tool response. This doesn't invalidate the comparison, but it changes what you've measured. "B produced better code because it had structured context" and "B produced better code because it received a reference implementation alongside structured context" are different conclusions, and only one of them tells you something about the value of Figma MCP for this kind of task.
 
-The research on design-to-code generation makes a specific prediction worth writing down before either run. Figma2Code's evaluation found that combining the design image with layout and style metadata reduced visual fidelity errors, but responsiveness was most sensitive to geometry and hierarchy information — and in some cases, exact geometry from Figma metadata led implementations to use absolute positioning where flexible layout would have been more maintainable. A visually faithful implementation that hard-codes exact pixel positions may fail at narrower viewports in ways that a more generalized implementation handles correctly.
+Write a prediction before running. The structured package might help the agent match the design width, but exact coordinates could also encourage absolute positioning that behaves poorly on a narrow viewport. Check both width conditions and record whether the prediction held. Disentangle faithful appearance at one width from reuse, responsiveness, and correct behavior.
 
-Write the prediction before running: B will match the frame more closely at the design width; it may perform worse than its visual fidelity suggests at narrow widths, because exact geometry invites absolute positioning. Report whether the prediction held.
+---
+
+### Optional: test the context budget itself
+
+Keep the rules, task, model, tool access, acceptance criteria, and human interventions constant. Compare the scoped package with a package that contains the same necessary information plus a larger set of legitimate but irrelevant frames or notes. Keep the source data synthetic or authorized. Count supplied tokens if the client exposes them, otherwise record bytes or files and label the proxy. Compare required-rule coverage, test passes, unsupported claims, and retrieval or review effort. A smaller package that drops the source link loses; a bigger package that passes no additional checks has not shown a benefit. One run is a demonstration, and this does not isolate ordering effects unless you control order separately.
 
 ---
 
@@ -164,11 +204,15 @@ The plan-review step is designed to catch misunderstandings before implementatio
 5. State one change that would require separate approval under the task contract. Identify which enforcement mechanism (permission rule or sandbox) would prevent it if the agent attempted it without asking.
 6. Prepare two equivalent starting copies. List each leakage path from the checklist in this chapter and confirm each is closed.
 7. Define all six fidelity checks before running either build. Write the acceptance criterion for each — what exactly would pass, and what would fail.
-8. Save the complete `get_design_context` response from condition B. Mark which parts of B's final code were already present in the retrieved content.
-9. Write the Figma2Code prediction before either build: what specifically do you expect B to do better, and where do you expect it to perform worse or differently than visual fidelity would suggest?
+8. Save the scoped `get_design_context` response for B. Record capture completeness and what parts of B’s output were already present in the response. If a rule is missing in an incomplete capture, mark it unknown.
+9. Write your fidelity and responsiveness prediction before either build: what specifically do you expect B to do better, and where do you expect it to perform worse or differently than visual fidelity would suggest?
 10. Run the holdout check yourself after the build. Record the result before showing the agent any failure. Do not ask the agent to diagnose a failure before you've recorded what you observed.
 11. Review the diff for one run and classify each changed file as a state removal, scope expansion, or test modification. Identify the correct next action for each category.
-12. Compare absolute-positioning count and hard-coded token values between your best A run and your best B run. Report the counts before commenting on what they mean.
+12. Compare absolute-positioning and hard-coded token counts across all A and B runs. Report the counts before interpreting them.
 13. Record the plan-stage corrections you made for each run. If you corrected A more than B, note that the comparison now measures context plus different human intervention.
 14. Report the connection exercise status and the implementation comparison status as separate fields. If the connection failed, document the offline fallback you used.
 15. Write one sentence stating what the experiment established and one sentence stating what it did not establish. These should be specific to your runs and your checks, not general claims about structured context.
+
+## Submission checkpoint
+
+Turn in the short entry file and topic index, your two context receipts, a versioned or dated evidence locator for each consequential claim, the compared outputs and checks, and a handoff that could resume the work without reloading the whole history. Explain one thing you deliberately left out and one piece of context you had to retrieve. If retrieval failed or a source was stale, report the gap and what you did next rather than describing the absent information as if it had been available.

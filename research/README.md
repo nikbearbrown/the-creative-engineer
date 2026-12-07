@@ -19,7 +19,7 @@ The [Figma for Educational AI playlist](https://www.youtube.com/playlist?list=PL
 | 3 | [Defensible Decisions](../chapters/03-identity-information-architecture.md); [original information-architecture research](03-identity-information-architecture.md) | B01, B02, B04; WCAG references in the chapter |
 | 4 | [Interaction design and conducting AI critique](04-interaction-design.md) | B03, H01, W09 |
 | 5 | [Agentic Design Systems: Observability and Interpretability](../chapters/05-design-systems.md); [original design-systems research](05-design-systems.md) | F01, F04, B03, W05 |
-| 6 | [Conducting AI through design context](06-design-context.md) | F01, F04, P02, W03–W07 |
+| 6 | [Context Engineering for Agentic Design](../chapters/06-design-context.md); [original design-context research](06-design-context.md) | F01, F04, P02, W03–W07 |
 | 7 | [Designing agentic systems and conducting workflows](07-agentic-systems.md) | F02, C02, S01, P01 |
 | 8 | [Midterm defense: design and conducting decisions](08-midterm-defense.md) | P02, C03, S01, B04 |
 | 9 | [Designing trust and human intervention in agentic AI](09-trust-human-intervention.md) | F03, C02, S01, P01, W07 |

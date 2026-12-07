@@ -19,9 +19,9 @@ The chapter order, titles, and milestones below follow the author's supplied sch
 5. **Agentic Design Systems: Observability and Interpretability**
    - Planned manuscript: `chapters/05-design-systems.md`
    - Evidence or milestone: Agent-readable design rules, a versioned run trace, and a human review receipt
-6. **Conducting AI through design context**
+6. **Context Engineering for Agentic Design**
    - Planned manuscript: `chapters/06-design-context.md`
-   - Evidence or milestone: Bounded design-to-implementation experiment and fidelity comparison
+   - Evidence or milestone: Topic index, context receipts, and a bounded design-to-implementation comparison
 7. **Designing agentic systems and conducting workflows**
    - Planned manuscript: `chapters/07-agentic-systems.md`
    - Evidence or milestone: FigJam architecture, agent task contracts, and a working critical journey
