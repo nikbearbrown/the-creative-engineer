@@ -1,13 +1,61 @@
-# Chapter 7 — Designing Agentic Systems and Conducting Workflows
-*Every arrow in the architecture must have a meaning that can be inspected.*
+# Chapter 7: Designing Agentic Systems and Conducting Workflows
 
-Here is the architecture that isn't one.
+*An agent acts on the world. A loop lets what happened change what it does next.*
 
-A rectangle labeled "Interface." An arrow. A rectangle labeled "AI." Another arrow. A rectangle labeled "Database." The boxes are named, the arrows are drawn, and the diagram looks like a system. But it answers none of the questions that matter: which tools does the agent have access to? Under whose authority? Using what state? What happens when the lookup returns nothing? What happens when it fails? When does the system stop, and who decides?
+Give three systems the same request: “Find an approved reading for this assignment.” A chat model can suggest a title. A fixed workflow can look up the assignment, run a predefined search, and format the results. An agent can look at the search outcome and decide whether to try a different authorized lookup, ask for clarification, or stop. The distinction is not the product name or the quality of its prose. It’s **who chooses the next action, what the runtime lets that action touch, and what evidence comes back**.
 
-A box labeled "AI" is a placeholder for a decision that hasn't been made yet. An arrow between "planner" and "tools" is a promise that hasn't been specified. Every unspecified piece in the architecture is a decision that someone will eventually make — either you, intentionally, or the implementation, by default. The difference between a diagram and an architecture is whether every arrow has a meaning that can be inspected.
+In this chapter, an **agent** is a goal-directed system that can select and take bounded actions through tools in an environment outside its generated text. Reading an approved catalog, running a local test, or editing a prototype are all actions in that environment. A read changes what the agent knows; a write changes external state. They need different permissions and checks. Writing “I updated the file” is neither a tool action nor proof that a file changed.
 
-This chapter is about earning the right to call it an architecture.
+A workflow can also act on the world: a scheduled script can run a lookup and write a report. In a **fixed workflow**, the designer determines which steps and branches are available and the program follows them. In an **agent-directed system**, the model selects some next actions based on what it observes, inside the limits the runtime enforces. Most useful systems combine the two. For example, an agent may choose the next lookup, while ordinary code enforces catalog scope, validates results, and stops the run at its limit.
+
+## The agentic loop: Observe, decide, act, check
+
+An **agentic loop** repeats a simple cycle: observe the current state, choose a next action, check that the action is authorized, use the tool, then inspect the result and update the state. What comes back can change the next decision. Repeat only while another permitted action could help. A loop does not need to take several steps when the first one settles the task.
+
+```text
+goal + current state
+  → observe available evidence
+  → select a next action
+  → check scope, permissions, and remaining budget
+  → execute through a tool
+  → observe the result and check what actually happened
+  → update state
+  → verify and finish / take a bounded next step / ask or stop
+```
+
+**The model proposes; the controller enforces.** A tool action can be denied, time out, or return a response that proves less than you hoped. Record the proposal, the permission decision, the executed action if any, the observation, and the reason the run stopped. Run states such as **verified**, **no match within scope**, **inconclusive**, **blocked**, and **budget exhausted** mean different things. A final message with no pending tool call is not proof of task success.
+
+The Prompt Engineering course teaches this in [Chat, assistant, and agent](https://github.com/nikbearbrown/info-7375-prompt-engineering-for-generative-ai/blob/main/lessons/03-chat-assistant-agent/docs/en.md) and [The agent loop](https://github.com/nikbearbrown/info-7375-prompt-engineering-for-generative-ai/blob/main/lessons/04-the-agent-loop/docs/en.md). Its offline exercise uses scripted choices to test the controller before introducing a model. [Agentic Loops in *Computational Skepticism for AI*](https://github.com/nikbearbrown/computational-skepticism-for-ai/blob/main/chapters/00b-agentic-loops.md) extends that idea: draw the place where evidence enters and the gate where a proposed action must stop. The runtime examples in [OpenAI’s guide to running agents](https://developers.openai.com/api/docs/guides/agents/running-agents) give an implementation-oriented reference for loop limits, tool work, and approvals.
+
+## Common patterns: choose what the task actually needs
+
+Pattern names answer different questions. A **decision pattern** organizes how to choose the next action. A **workflow pattern** arranges who does what. A **checking pattern** specifies what would count as progress and who can accept it. A single design can combine all three. Naming them does not give the system more permission or make its checks independent.
+
+| Pattern | When to use it | Course-resource example and what to check |
+| --- | --- | --- |
+| **Prompt chaining** (workflow) | The sequence is known in advance. | Parse the question, look up the resource, format the result. Check eligibility before passing a source to the formatting step. Start here if a fixed sequence works. |
+| **Routing** (workflow) | Different inputs need different paths. | Route a known resource ID to direct lookup; route a topic question to search. Send an ambiguous assignment to clarification rather than guessing. |
+| **Parallel checks** (workflow) | The tasks do not depend on one another. | Check source eligibility and link availability independently against the same candidate. A working link does not prove eligibility. Define how conflicting or missing results block release. |
+| **Orchestrator and workers** (workflow) | You do not know the needed subtasks until you see the input. | An orchestrator splits a multi-part question and assigns bounded catalog reads. Each worker returns evidence and omissions. Use a single agent if it can do the work clearly. |
+| **Plan and execute** (decision) | Several dependent steps benefit from a visible plan. | Resolve assignment, consult the permitted sources, then compare candidates. Revisit the plan if the assignment or source scope changes. |
+| **ReAct-style adaptive tool use** (decision) | The observation determines what to try next. | An empty result on one label prompts a lookup of documented aliases. A timeout instead calls for a bounded retry or an explicit unavailable result. Retain actions and observations, not supposed access to private reasoning. |
+| **Evaluator and optimizer** (workflow and checking) | Feedback is concrete enough to improve the next draft. | Draft a match explanation, check it against the cited record, and allow a limited revision. Use explicit source checks and keep a separate test; asking the generator whether its own explanation is good is not independent verification. |
+
+These workflow names follow [Anthropic’s taxonomy](https://www.anthropic.com/research/building-effective-agents); [Yao and colleagues’ ReAct paper](https://arxiv.org/abs/2210.03629) is the reference for interleaving decisions, tool actions, and observations. The patterns describe useful arrangements, not an instruction to use all of them. Choose the smallest pattern that can handle the actual uncertainty. Parallel work is not useful if one branch needs another’s result; a second model that shares the same source and assumptions is not a second source of evidence.
+
+Two checks transfer across all of the patterns. **Change with proof:** test the actual outcome against a criterion decided in advance, on the version you are accepting. **Review and handoff:** pause before a consequential action and show the human the exact proposed action and unresolved evidence. Resuming should use the state and authority appropriate to that moment, not infer permission from an earlier draft.
+
+### Worked trace: the same goal, different next actions
+
+Use a synthetic catalog and allow at most two read actions for this demonstration. A candidate counts only if its ID is in the approved catalog for the assignment, its link is verified against the fixture, and the recommendation does not claim more than the record supports.
+
+| Step | Decision and tool action | Observation | Next step or stop |
+| --- | --- | --- | --- |
+| 1 | Search approved catalog for “assignment 3: axis labels.” | Successful lookup, no match; the approved assignment metadata lists “data displays” as an alias. | Try the documented alias. Do not switch to an unapproved catalog. |
+| 2A | Search the approved alias; run the fixed acceptance check on the returned record. | The fixture contains a matching ID and verifies the source link. | Report the specific source with its basis. Record the verification. |
+| 2B | From the same first step, try the alias under a timeout fixture. | The service did not finish. No second result is established. | Stop at the budget. Report an incomplete search, not “no resource exists.” |
+
+Branches 2A and 2B are separate illustrative runs. An implementation that returns the same success status in both has a control or evidence problem. Start with a fixed test harness that can force both outcomes, then let the model choose among allowed actions. In the trace, the controller’s fixed checks are distinct from the agent’s choice to use the alias.
 
 ---
 
@@ -37,7 +85,7 @@ For the resource assistant:
 
 *Retrieving → No source:* the lookup completes with zero results and all queried catalogs responded. Evidence required: a completed lookup record with the list of sources checked and a result of none from each.
 
-*Retrieving → Partial results:* the lookup returns results from some catalogs, but at least one catalog failed to respond. This is a distinct state from No source — one means the catalog was checked and found nothing; the other means some part of the catalog wasn't checked. Collapsing them produces the same false claim the chapter on interaction design warned about: "No results" when in fact "Nothing was checked" is the more accurate statement for some of what was searched.
+*Retrieving → Partial results:* the lookup returns results from some catalogs, but at least one catalog failed to respond. This is distinct from No source: one means the checked scope returned zero results, the other means part of the intended scope was not checked. Collapsing them produces the same false claim the chapter on interaction design warned about: "No results" when in fact "Nothing was checked" is the more accurate statement for some of what was searched.
 
 *Retrieving → Failed:* the lookup fails before returning any results. Evidence required: an error outcome, not a generated explanation of what might be there.
 
@@ -161,3 +209,7 @@ The handoff contract's unresolved-claims field is designed to prevent preparatio
 13. Test the acceptance condition with a fabricated identifier. Confirm it rejects the input. Record the actual rejection behavior, not the predicted behavior.
 14. Review the simulator's diff for unauthorized writes. List all files changed, not the files the agent described as changed.
 15. Write a one-paragraph description of your architecture's failure modes: the conditions under which it produces a false claim, ignores an error, or exceeds its authorized scope. This is the description a new team member would need to understand where to look when something goes wrong.
+
+## Submission checkpoint: Show where the loop stops
+
+Draw the participants, permitted actions, feedback arrows, and stop states for one journey. Name one fixed step and one decision that adapts to an observation. Explain why that decision benefits from an agent rather than a fixed rule. Submit a successful trace and one trace that must stop without claiming success, with tool receipts or clearly labeled offline fixtures. Include the criterion that would reject a false success, its result, and the human check or approval required before relying on the outcome.
