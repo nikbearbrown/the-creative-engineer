@@ -77,6 +77,31 @@ These are small-project conventions, not a requirement to install a monitoring s
 
 ---
 
+### Record from the tool, then verify the capture
+
+A request event tells you what the agent attempted. A result event, denial receipt, or test runner tells you how it ended. Collect both. If your client exposes hooks, a pre-tool hook can record an attempt and post-tool success and failure hooks can capture observed outcomes. Check which events your client actually exposes. Deliberately trigger a failure and verify it appears; reconcile an attempt with no result as **outcome unknown**, not success. An agent’s recap can help organize a run but cannot fill a missing receipt.
+
+This synthetic event is small enough to use in the lab. The evidence locator represents an access-controlled, redacted capture rather than a public copy of the raw output.
+
+```json
+{
+  "run_id": "run-17",
+  "event_id": "read-02",
+  "timestamp_utc": "2026-12-07T02:00:00Z",
+  "actor": "design-agent",
+  "operation": "get_design_context",
+  "scope": "resource-card specimen",
+  "rule_version": "DS-12@R-4",
+  "result": "returned",
+  "capture_status": "partial",
+  "evidence_ref": "restricted://run-17/read-02"
+}
+```
+
+Corrections are new entries linked to the original; don’t overwrite an old trace to make a run look complete. A log is also not the same as a handoff. For the next agent, make a short structured handoff derived from this record: the current artifact and rules versions, what failed or wasn’t checked, the evidence IDs, and the next permitted action. At resumption, compare those versions with the current ones before continuing. If a rule changed, the handoff is historical context, not permission to proceed under the old rule.
+
+---
+
 ## Interpretability: give the reviewer a place to start
 
 A reviewer shouldn’t have to read every event to discover the important thing. Start with **what changed, what matters, and what needs a decision**. Sort blockers first. For each finding, show the claim, the relevant rule, the exact artifact version, the evidence, and one action the reviewer can take. Put the underlying event or diff one click away. Label inference as inference and surface gaps instead of smoothing them over.
@@ -93,6 +118,34 @@ Here is an illustrative review card for the resource assistant. No project was r
 Switch one fact and the diagnosis changes. If DS-12 was present in the response and the restatement preserved its meaning, inspect the diff and test fixture before changing Figma or blaming retrieval. A log can tell you the first place a discrepancy is visible. It does not tell you what the model was thinking or guarantee you’ve found the root cause.
 
 Make the review practical. Let a reviewer jump from a finding to the affected component, run the check, record what they saw, and approve, return, or block that specific build. A checkbox that says “human approved” is not enough. The receipt should say **who signed off on which version, what they checked, what they accepted, and what remains outside that approval**.
+
+---
+
+### Make the reviewer show their work
+
+Give the reviewer a short form to fill out, not a pre-checked “approve” box. Require a direct check of blockers, changed must-preserve rules, and consequential accessibility or content claims. Lower-risk mechanically verified items can be sampled. A checked sample does not mark unreviewed items as reviewed.
+
+```
+Version and scope I am reviewing:
+Finding or rule I checked:
+Evidence I opened (event, diff, fixture, or rendered state):
+What I tried and what I saw:
+Untested or inconclusive items, with owner and next check:
+Decision: approve this version / return for revision / block
+Reviewer and date:
+```
+
+### Lab: the same failure can mean three different things
+
+In all three synthetic runs the source-link check fails on the same build. Change only what the reviewer can establish about retrieval.
+
+| Tool evidence | What the review view should say | Next action |
+| --- | --- | --- |
+| DS-12 is visible in the captured response. | **Rule present in this response.** | Inspect the restatement, diff, and rendered behavior. Do not infer intent. |
+| The complete, relevant captured response omits DS-12. | **Rule absent from this response.** | Check other recorded inputs before concluding the agent never got it. |
+| The response is truncated or was not captured. | **Unknown: incomplete evidence.** | Retrieve the relevant smaller Figma node, retaining the receipt for the original attempt. |
+
+[Figma documents context-output limits in some clients](https://developers.figma.com/docs/figma-mcp-server/mcp-clients-issues/). In the partial case, a later clean retrieval helps diagnose a new run; it cannot prove what arrived in the old one. After correcting the card, rerun the same fixture on the new build. Check that a receipt for the old version cannot authorize the new one. This tests the review system itself, not just the link.
 
 ---
 
